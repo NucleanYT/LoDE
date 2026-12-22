@@ -104,7 +104,7 @@ ColumnLayout {
         }
         SetRow {
             text: "Animations"
-            hint: "Windows and menus open and close smoothly"
+            hint: "Windows, the taskbar, menus and switches move smoothly"
             SetToggle { on: pg.p.animations; onFlipped: v => { pg.p.animations = v; SetHub.applySystem() } }
         }
         SetRow {

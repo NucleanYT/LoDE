@@ -11,6 +11,7 @@ Singleton {
     // the taskbar, Start, panels, notifications and Settings: their own switch, and until it is used they go along with the apps
     readonly property bool darkShell: (settings.darkShell || settings.darkApps) === "on"
     Binding { target: Theme; property: "dark"; value: root.darkShell }
+    Binding { target: Theme; property: "motion"; value: settings.animations }
     // the screen that Start, quick settings and the calendar open on: the one whose taskbar was clicked, or the one in use
     property var panelScreen: null
     function screenInUse(): var { return Quickshell.screens.find(s => s.name === (Hyprland.focusedMonitor?.name ?? "")) ?? panelScreen }
@@ -76,7 +77,7 @@ Singleton {
             property bool appMinimize: true             // the plugin that makes the minimise button inside apps work
             property string cursorTheme: "Lona"         // mouse pointer theme; Lona is LoDE's own
             property int cursorSize: 24
-            property string iconTheme: "Colloid-Grey"    // app icons; Colloid (grey) is LoDE's own pick
+            property string iconTheme: "Lona"            // app icons; Lona is LoDE's own
             property int rounding: 18
             property int gaps: 8
             property bool blur: true
@@ -171,7 +172,7 @@ gsettings get $k color-scheme`
         settings.appMinimize = true
         settings.cursorTheme = "Lona"
         settings.cursorSize = 24
-        settings.iconTheme = "Colloid-Grey"
+        settings.iconTheme = "Lona"
         settings.rounding = 18
         settings.gaps = 8
         settings.blur = true
@@ -217,6 +218,7 @@ gsettings get $k color-scheme`
 
     function launch(entry: var): void {
         if (!entry) return
+        launched(entry.id)
         if (entry.runInTerminal) Quickshell.execDetached({ workingDirectory: entry.workingDirectory, command: ["sh", "-c",
             `for t in "$0" kitty foot alacritty ghostty konsole gnome-terminal xterm; do [ -n "$t" ] && command -v "$t" >/dev/null && break; done
              case "$t" in *gnome-terminal) exec "$t" -- "$@" ;; *) exec "$t" -e "$@" ;; esac`, settings.terminal, ...entry.command] })
@@ -224,6 +226,8 @@ gsettings get $k color-scheme`
     }
 
     // ---- windows
+    property var bars: []           // every screen's taskbar
+    signal launched(string id)      // the taskbar icon hops until the app's window is there
     function hypr(top: var): var { return onHyprland && top ? top.HyprlandToplevel.handle : null }
     function isMinimized(top: var): bool { return top.minimized || (hypr(top)?.workspace?.name ?? "").startsWith("special:") }
     function minimize(top: var): void {

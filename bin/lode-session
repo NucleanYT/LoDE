@@ -2,7 +2,7 @@
 # Starts LoDE. Your normal Hyprland config is not read or changed.
 DIR="${LODE_HOME:-$HOME/.local/share/lode}"
 export LODE_SHELL="$DIR/shell" XDG_CURRENT_DESKTOP=LoDE:Hyprland XDG_SESSION_DESKTOP=LoDE XDG_SESSION_TYPE=wayland
-export QS_ICON_THEME="${QS_ICON_THEME:-Colloid-Grey}"
+export QS_ICON_THEME="${QS_ICON_THEME:-Lona}"
 if [ ! -f "$DIR/hypr/lode.lua" ]; then echo "LoDE is not installed for this user. Run install.sh first." >&2; exit 1; fi
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c "$DIR/hypr/lode.lua"; fi
 exec Hyprland -c "$DIR/hypr/lode.lua"

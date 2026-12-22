@@ -1,4 +1,4 @@
-// A rounded button that lights up under the mouse.
+// A rounded button that lights up under the mouse and gives a little when pressed.
 import QtQuick
 Rectangle {
     id: tile
@@ -8,9 +8,9 @@ Rectangle {
     signal clicked(var event)
     radius: 13
     color: on ? Theme.tone("#dcdce1") : area.containsMouse ? Theme.hover : Theme.clear
-    scale: area.pressed ? 0.95 : 1
+    scale: press.value
+    Spring { id: press; target: area.pressed ? 0.9 : 1; response: 0.28; damping: 0.58 }
     Behavior on color { ColorAnimation { duration: Theme.fast } }
-    Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
     Item { id: inner; anchors.fill: parent }
     MouseArea {
         id: area

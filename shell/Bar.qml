@@ -18,14 +18,43 @@ PanelWindow {
 
     readonly property bool panelHere: (Desk.panelScreen ?? Quickshell.screens[0]) === screen      // Start and the panels are on this screen
 
-    // Pinned apps that have no window yet, followed by every open window.
-    readonly property var windows: ToplevelManager.toplevels.values
-    readonly property var openIds: windows.map(w => Desk.entryFor(w.appId)?.id ?? w.appId)
-    readonly property var idlePins: DesktopEntries.applications.values.length ? Desk.pinned.filter(id => !openIds.includes(id) && DesktopEntries.byId(id)) : []
+    // One row of buttons: pinned apps in their order, each with its windows, then the windows of all other apps.
+    // A pinned app keeps its button when it opens, so the icon grows into the window's button instead of jumping.
+    readonly property var windows: [...ToplevelManager.toplevels.values]
+    readonly property var names: ({ list: [], next: 1 })      // [window, number]: a name for each window that stays the same
+    function numberOf(w: var): int {
+        const got = names.list.find(n => n[0] === w)
+        if (got) return got[1]
+        names.list = names.list.filter(n => n[0] && windows.includes(n[0])).concat([[w, names.next]])
+        return names.next++
+    }
+    readonly property var buttons: {
+        const ready = DesktopEntries.applications.values.length > 0
+        const open = windows.map(w => ({ top: w, id: Desk.entryFor(w.appId)?.id ?? w.appId }))
+        const out = [], used = []
+        for (const pin of Desk.pinned) {
+            const mine = open.filter(o => o.id === pin)
+            if (mine.length) mine.forEach((o, i) => { used.push(o); out.push({ key: i ? "w" + numberOf(o.top) : "pin:" + pin, id: pin, top: o.top }) })
+            else if (ready && DesktopEntries.byId(pin)) out.push({ key: "pin:" + pin, id: pin, top: null })
+        }
+        for (const o of open) if (!used.includes(o)) out.push({ key: "w" + numberOf(o.top), id: o.id, top: o.top })
+        return out
+    }
     readonly property bool tight: !Desk.prefs.appNames || windows.length > Math.max(3, (width - 420) / 184)
 
+    // where a window's button is on the screen, for windows that shrink into it or grow out of it
+    function spotOf(top: var): var {
+        for (const b of row.contentItem.children) if (b.win === top && !b.gone) { const p = b.mapToItem(null, b.width / 2, b.height / 2); return Qt.point(p.x + 8, screen.height - 60 + p.y) }
+        return Qt.point(screen.width / 2, screen.height - 34)
+    }
+    Component.onCompleted: Desk.bars = [...Desk.bars, bar]
+    Component.onDestruction: Desk.bars = Desk.bars.filter(b => b !== bar)
+
     Rectangle {
-        anchors.fill: parent
+        // the taskbar rises into place when the desktop starts
+        width: parent.width; height: parent.height
+        y: 72 * (1 - rise.value)
+        Spring { id: rise; target: 1; from: 0; response: 0.7; damping: 0.78 }
         radius: 18
         color: Theme.glass
         border { width: 1; color: Theme.tone("#30000000") }
@@ -41,63 +70,107 @@ PanelWindow {
                 Image { anchors.centerIn: parent; width: 25; height: 25; sourceSize: Qt.size(50, 50); source: Theme.asset("logo-dark.svg") }
             }
 
-            Repeater {
-                model: bar.idlePins
-                Tile {
-                    required property string modelData
-                    readonly property var entry: DesktopEntries.byId(modelData)
-                    Layout.preferredWidth: 44; Layout.preferredHeight: 38
-                    onClicked: e => e.button === Qt.RightButton ? menu.openFor(this, null, entry) : Desk.launch(entry)
-                    AppIcon { anchors.centerIn: parent; icon: parent.parent.entry?.icon ?? ""; name: parent.parent.entry?.name ?? "?" }
-                }
-            }
-
-            Repeater {
-                model: ToplevelManager.toplevels
-                Tile {
+            ListView {
+                id: row
+                Layout.fillWidth: true; Layout.preferredHeight: 44
+                orientation: ListView.Horizontal; spacing: 4; interactive: false; cacheBuffer: 4000
+                model: ScriptModel { values: bar.buttons; objectProp: "key" }
+                move: Transition { NumberAnimation { property: "x"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
+                displaced: Transition { NumberAnimation { property: "x"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
+                delegate: Item {
                     id: task
                     required property var modelData
-                    readonly property var entry: Desk.entryFor(modelData.appId)
-                    readonly property bool hiddenAway: Desk.isMinimized(modelData)
-                    readonly property bool front: modelData.activated && !hiddenAway
-                    property bool born: false
-                    Component.onCompleted: born = true
-                    Layout.preferredHeight: 38
-                    Layout.preferredWidth: !born ? 0 : bar.tight ? 46 : 176
-                    Layout.minimumWidth: 0
-                    clip: true
-                    on: front
-                    opacity: born ? 1 : 0
-                    Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
-                    Behavior on opacity { NumberAnimation { duration: Theme.slow } }
-                    onClicked: e => {
-                        if (e.button === Qt.RightButton) menu.openFor(task, modelData, entry)
-                        else if (e.button === Qt.MiddleButton) modelData.close()
-                        else Desk.toggle(modelData)
+                    readonly property var win: gone ? null : modelData?.top ?? null
+                    readonly property string appId: modelData?.id ?? ""
+                    readonly property var entry: DesktopEntries.applications.values.length ? DesktopEntries.byId(appId) ?? (win ? Desk.entryFor(win.appId) : null) : null
+                    readonly property bool hiddenAway: !!win && Desk.isMinimized(win)
+                    readonly property bool front: !!win && win.activated && !hiddenAway
+                    property bool gone: false           // closed, and shrinking away
+                    property string caption: ""         // kept while it shrinks
+                    readonly property string captionNow: win ? win.title || entry?.name || win.appId : ""
+                    onCaptionNowChanged: if (captionNow) caption = captionNow
+                    readonly property bool wide: !!win && !bar.tight
+                    height: 44
+                    width: Math.max(0, size.value)
+                    SpringPx { id: size; target: task.gone ? -4 : task.wide ? 176 : task.win ? 46 : 44; from: 0; response: 0.42; damping: 0.84 }
+                    Spring { id: here; target: task.gone ? 0 : 1; from: 0; response: 0.4; damping: 0.72 }
+                    ListView.onRemove: leaveAnim.start()
+                    SequentialAnimation {
+                        id: leaveAnim
+                        PropertyAction { target: task; property: "ListView.delayRemove"; value: true }
+                        PropertyAction { target: task; property: "gone"; value: true }
+                        PauseAnimation { duration: Theme.motion ? 420 : 0 }
+                        PropertyAction { target: task; property: "ListView.delayRemove"; value: false }
                     }
-                    AppIcon {
-                        id: ico
-                        x: 10; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
-                        icon: task.entry?.icon ?? task.modelData.appId; name: task.entry?.name ?? task.modelData.appId ?? "?"
-                        opacity: task.hiddenAway ? 0.55 : 1
+
+                    // the icon hops until the window is there (or for a few seconds, if none comes)
+                    property bool waiting: false
+                    onWinChanged: if (win) waiting = false
+                    Timer { running: task.waiting; interval: 6000; onTriggered: task.waiting = false }
+                    Connections {
+                        target: Desk
+                        function onLaunched(id) { if (id === task.appId && !task.gone && Theme.motion) { if (!task.win) task.waiting = true; if (!hops.running) hops.start() } }
                     }
-                    Label {
-                        visible: !bar.tight
-                        anchors { left: ico.right; leftMargin: 9; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter; verticalCenterOffset: -1 }
-                        text: task.modelData.title || task.entry?.name || task.modelData.appId
-                        color: task.hiddenAway ? Theme.muted : Theme.ink
+                    property real hop: 0
+                    SequentialAnimation {
+                        id: hops
+                        NumberAnimation { target: task; property: "hop"; to: 11; duration: 210; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: task; property: "hop"; to: 0; duration: 210; easing.type: Easing.InQuad }
+                        NumberAnimation { target: task; property: "hop"; to: 2.5; duration: 70; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: task; property: "hop"; to: 0; duration: 70; easing.type: Easing.InQuad }
+                        PauseAnimation { duration: 160 }
+                        onFinished: if (task.waiting) start()
                     }
+
                     Rectangle {
-                        anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
-                        height: 3; radius: 2
-                        width: task.front ? 20 : 6
-                        color: task.front ? Theme.ink : Theme.tone("#86868b")
-                        Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
+                        anchors { fill: parent; topMargin: 3; bottomMargin: 3 }
+                        radius: 13; clip: true
+                        opacity: Math.max(0, Math.min(1, here.value))
+                        color: task.front ? Theme.tone("#dcdce1") : hit.containsMouse && task.win ? Theme.hover : Theme.clear
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        Label {
+                            visible: opacity > 0.01
+                            opacity: task.wide ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                            x: 45; width: 121; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: -1
+                            text: task.caption
+                            color: task.hiddenAway ? Theme.muted : Theme.ink
+                        }
+                        Rectangle {
+                            anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
+                            height: 3; radius: 1.5
+                            width: Math.max(0, mark.value)
+                            opacity: Math.min(1, mark.value / 5)
+                            color: task.front ? Theme.ink : Theme.tone("#86868b")
+                            SpringPx { id: mark; target: !task.win ? 0 : task.front ? 20 : 6; response: 0.4; damping: 0.7 }
+                        }
+                    }
+                    // the icon stands above the button, so it can lift and hop out of it
+                    AppIcon {
+                        x: task.wide || size.value > 60 ? 10 : (task.width - width) / 2
+                        y: 9 - (task.win ? 1 : 0) - 2 * over.value - task.hop
+                        scale: Math.max(0, here.value) * (1 + 0.13 * over.value) * push.value
+                        transformOrigin: Item.Bottom
+                        icon: task.entry?.icon ?? task.win?.appId ?? task.appId; name: task.entry?.name ?? (task.caption || "?")
+                        opacity: task.hiddenAway ? 0.55 : 1
+                        Behavior on opacity { NumberAnimation { duration: Theme.slow } }
+                        Spring { id: over; target: hit.containsMouse && !task.gone ? 1 : 0; response: 0.32; damping: 0.58 }
+                        Spring { id: push; target: hit.pressed ? 0.82 : 1; response: 0.28; damping: 0.5 }
+                    }
+                    MouseArea {
+                        id: hit
+                        anchors.fill: parent; hoverEnabled: true; enabled: !task.gone
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                        onClicked: e => {
+                            if (e.button === Qt.RightButton) menu.openFor(task, task.win, task.entry)
+                            else if (!task.win) Desk.launch(task.entry)
+                            else if (e.button === Qt.MiddleButton) task.win.close()
+                            else Desk.toggle(task.win)
+                        }
                     }
                 }
             }
 
-            Item { Layout.fillWidth: true }
 
             Repeater {
                 model: SystemTray.items

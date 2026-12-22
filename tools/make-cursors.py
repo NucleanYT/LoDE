@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws LoDE's own mouse pointer theme, "Lona": black and white, rounded, with a soft shadow.
-Writes Xcursor files (sizes 24, 32, 48, 64, 96) into cursors/Lona. Needs cairocffi and Pillow.
+Writes Xcursor files (sizes 24, 32, 48, 64, 96) into icons/Lona/cursors. Needs cairocffi and Pillow.
     python3 tools/make-cursors.py
 """
 import math, os, struct, shutil
@@ -8,7 +8,7 @@ import cairocffi as cairo
 from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'cursors', 'Lona')
+OUT = os.path.join(HERE, '..', 'icons', 'Lona')
 SIZES = [24, 32, 48, 64, 96]
 INK, EDGE = (0.114, 0.114, 0.122), (1, 1, 1)
 
@@ -204,10 +204,9 @@ CURSORS = {
 }
 
 def main():
-    if os.path.isdir(OUT): shutil.rmtree(OUT)
+    # only the pointers: the icons in the same folder belong to make-icons.py, which also writes index.theme
+    if os.path.isdir(os.path.join(OUT, 'cursors')): shutil.rmtree(os.path.join(OUT, 'cursors'))
     os.makedirs(os.path.join(OUT, 'cursors'))
-    with open(os.path.join(OUT, 'index.theme'), 'w') as f:
-        f.write('[Icon Theme]\nName=Lona\nComment=The LoDE mouse pointer: black, white and rounded\nInherits=Adwaita\n')
     for name, (draw, extras, (hx, hy), animated, aliases) in CURSORS.items():
         frames = []
         for size in SIZES:

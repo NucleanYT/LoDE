@@ -97,6 +97,14 @@ ShellRoot {
                     Layout.fillWidth: true; Layout.fillHeight: true
                     contentHeight: list.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
                     SmoothWheel { flick: sideScroll }
+                    // the white pill slides to the page you pick
+                    Rectangle {
+                        readonly property int at: app.found.indexOf(app.page)
+                        visible: at >= 0
+                        y: pillY.value; width: parent.width; height: 40; radius: 12
+                        color: Theme.tone("white"); border { width: 1; color: Theme.tone("#dcdce1") }
+                        SpringPx { id: pillY; target: Math.max(0, app.found.indexOf(app.page)) * 43; response: 0.36; damping: 0.82 }
+                    }
                     ColumnLayout {
                         id: list
                         width: parent.width; spacing: 3
@@ -107,8 +115,7 @@ ShellRoot {
                                 required property int modelData
                                 readonly property bool on: app.page === modelData
                                 Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 12
-                                color: on ? Theme.tone("white") : m.containsMouse ? Theme.tone("#dfdfe4") : Theme.clear
-                                border { width: on ? 1 : 0; color: Theme.tone("#dcdce1") }
+                                color: !on && m.containsMouse ? Theme.tone("#dfdfe4") : Theme.clear
                                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                                 Image { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: Theme.asset(app.pages[item.modelData][2] + ".svg") }
                                 Label { x: 44; anchors.verticalCenter: parent.verticalCenter; text: app.pages[item.modelData][1]; font.weight: item.on ? Font.DemiBold : Font.Normal }
@@ -137,11 +144,12 @@ ShellRoot {
             SmoothWheel { flick: scroll }
             Loader {
                 id: pageLoader
-                x: 36; y: 30; width: Math.min(680, scroll.width - 72)
+                x: 36; y: 30 + 18 * (1 - rise.value); width: Math.min(680, scroll.width - 72)
                 source: app.pages[app.page][0] + ".qml"
                 asynchronous: false
-                onLoaded: fadeIn.restart()
-                NumberAnimation { id: fadeIn; target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Theme.slow; easing.type: Easing.OutCubic }
+                opacity: Math.min(1, rise.value * 1.4)
+                Spring { id: rise; target: 1; response: 0.44; damping: 0.9 }
+                onLoaded: if (Theme.motion) { rise.jump(0); rise.running = true }
             }
             ColumnLayout {
                 visible: pageLoader.status === Loader.Error

@@ -17,13 +17,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
-    // stays on screen while Start slides away
-    property bool leaving: false
-    Timer { id: leave; interval: 230; onTriggered: root.leaving = false }
-    visible: open || leaving
+    // stays on screen until Start has slid away
+    Spring { id: glideIn; target: root.open ? 1 : 0; response: root.open ? 0.48 : 0.3; damping: root.open ? 0.82 : 1 }
+    visible: open || glideIn.value > 0.004
     onVisibleChanged: if (!visible) shown = false
 
-    onOpenChanged: if (!open) { leaving = true; leave.restart() } else if (open) { search.text = ""; current = 0; view.contentY = 0; confirm = ""; shown = true; search.forceActiveFocus() }
+    onOpenChanged: if (open) { search.text = ""; current = 0; view.contentY = 0; confirm = ""; shown = true; search.forceActiveFocus() }
 
     // ---------- apps ----------
     readonly property var words: search.text.toLowerCase().split(/\s+/).filter(w => w)
@@ -117,23 +116,29 @@ PanelWindow {
         readonly property bool picked: root.current === place
         width: root.cellW; height: root.cellH
         // on opening, the tiles come up one after the other
-        property real come: root.shown ? 1 : 0
-        Behavior on come { SequentialAnimation { PauseAnimation { duration: root.shown ? 60 + Math.min(cell.place, 18) * 9 : 0 } NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } } }
+        property bool called: false
+        Component.onCompleted: if (root.searching) { called = true; rise.jump(1) }      // results are there at once while you type
+        Timer { running: root.shown; interval: 40 + Math.min(cell.place, 24) * 12; onTriggered: cell.called = true }
+        Connections { target: root; function onShownChanged() { if (!root.shown) cell.called = false } }
+        readonly property real come: rise.value
+        Spring { id: rise; target: cell.called ? 1 : 0; response: 0.44; damping: 0.74 }
         // a tile fades as it slides out of view, so rows never look cut off
         readonly property real lineY: (parent && parent.parent ? parent.parent.y + parent.y : 0) + y - view.contentY
         readonly property real inView: Math.max(0, Math.min(1, (view.height - lineY) / height, (lineY + height) / height))
-        opacity: come * inView * inView
-        transform: Translate { y: (1 - cell.come) * 8 }
+        opacity: Math.min(1, come) * inView * inView
+        transform: Translate { y: (1 - cell.come) * 18 }
 
         Rectangle {
             anchors { fill: parent; margins: 2 }
             radius: 14
             color: cell.picked ? Theme.tone("#dcdce1") : Theme.clear
-            scale: area.pressed ? 0.95 : 1
+            scale: 0.94 + 0.06 * push.value
             Behavior on color { ColorAnimation { duration: Theme.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
         }
-        AppIcon { id: ico; anchors.horizontalCenter: parent.horizontalCenter; y: 12; width: 34; height: 34; icon: cell.modelData.icon; name: cell.modelData.name }
+        // the icon lifts under the pointer and gives when pressed
+        Spring { id: lift; target: cell.picked ? 1 : 0; response: 0.32; damping: 0.6 }
+        Spring { id: push; target: area.pressed ? 0 : 1; response: 0.28; damping: 0.55 }
+        AppIcon { id: ico; anchors.horizontalCenter: parent.horizontalCenter; y: 12 - 1.5 * lift.value; width: 34; height: 34; scale: (0.8 + 0.2 * Math.min(1.1, cell.come)) * (1 + 0.1 * lift.value) * (0.86 + 0.14 * push.value); icon: cell.modelData.icon; name: cell.modelData.name }
         Label {
             anchors { top: ico.bottom; topMargin: 8; left: parent.left; right: parent.right; leftMargin: 6; rightMargin: 6 }
             horizontalAlignment: Text.AlignHCenter
@@ -165,15 +170,14 @@ PanelWindow {
         width: Desk.prefs.startWidth > 0 ? Math.max(minW, Math.min(Desk.prefs.startWidth, root.width - 16)) : Math.min(468, root.width - 16)
         height: Desk.prefs.startHeight > 0 ? Math.max(minH, Math.min(Desk.prefs.startHeight, root.height - 84)) : Math.min(560, root.height - 84, 124 + root.contentH)
         x: !Desk.startCenter ? 8 : Math.round((root.width - width) / 2)
-        // 0: under the taskbar, 1: open. Animating this and not y keeps the slide right even before the window knows its size.
-        property real shown: root.open ? 1 : 0
-        y: clip.height + 4 - shown * (height + 12)
+        // 0: under the taskbar, 1: open
+        readonly property real slid: glideIn.value
+        y: clip.height + 4 - slid * (height + 12)
+        // it grows a little while it comes up, from where the Start button is
+        transform: Scale { origin.x: Desk.startCenter ? card.width / 2 : 30; origin.y: card.height; xScale: 0.93 + 0.07 * Math.min(1, glideIn.value); yScale: xScale }
         radius: 22
         color: Theme.glass
         border { width: 1; color: Theme.tone("#30000000") }
-        Behavior on shown {
-            NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic }
-        }
         MouseArea { anchors.fill: parent; onClicked: root.confirm = "" }
 
         ColumnLayout {

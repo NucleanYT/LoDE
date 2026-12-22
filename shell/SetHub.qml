@@ -91,6 +91,7 @@ Singleton {
         if (p.terminal) L.push(`lode.terminal = ${lua(p.terminal)}`)
         L.push(`lode.set_tiling(${p.tiling})`)
         L.push(`lode.app_minimize = ${p.appMinimize}`)
+        L.push(`lode.animate = ${p.animations}`)
         // the mouse pointer for apps started from now on (Settings also switches it at once with tools/lode-cursor.sh)
         if (p.iconTheme) L.push(`hl.env("QS_ICON_THEME", ${lua(p.iconTheme)})`)
         if (p.cursorTheme) for (const k of ["XCURSOR", "HYPRCURSOR"])

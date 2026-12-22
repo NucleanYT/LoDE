@@ -1,4 +1,4 @@
-# LoDE 0.2.7
+# LoDE 0.3.0
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -37,7 +37,7 @@ Click the Wi-Fi, sound and battery icons next to the clock for **quick settings*
 
 Click the clock for the **calendar**. The arrows or the mouse wheel change the month, the month's name opens a month picker, and clicking a day shows how many days away it is. Right-click the clock for Date and time in Settings.
 
-Right-click a taskbar button for its menu. Right-click an app in Start to pin it. Start shows your pinned apps first, then every app grouped by type (Internet, Games, Office and so on). Type to search, or use the arrow keys and Enter.
+Right-click a taskbar button for its menu. Pinned apps turn into their window's button when they open, and a window you minimise shrinks into its button. Right-click an app in Start to pin it. Start shows your pinned apps first, then every app grouped by type (Internet, Games, Office and so on). Type to search, or use the arrow keys and Enter.
 
 ## Settings
 
@@ -52,7 +52,7 @@ Open **Settings** from Start (the gear next to the power buttons), or click the 
 - **Start and taskbar**: where Start opens, app names, battery percentage, clock format, seconds, date, pinned apps
 - **Notifications**: do not disturb, how long pop-ups stay. Pop-ups slide in, and slide out when their time is up
 - **Power and battery**: battery, power mode, screen off and sleep when idle
-- **Icons**: LoDE's icons are Colloid (grey). Pick any icon theme from gnome-look.org with one click; the taskbar restarts for a moment to load it, and in dark mode apps get the theme's dark version
+- **Icons**: LoDE's own icons, Lona: black, silver and white. Apps with a logo of their own keep it, in a matching tile from Colloid. Or pick any icon theme from gnome-look.org with one click; the taskbar restarts for a moment to load it, and in dark mode apps get the theme's dark version
 - **Mouse pointer**: LoDE's own pointer, Lona, or any pointer from gnome-look.org (most downloaded, best rated, newest, or search), installed and used with one click. Size too
 - **Keyboard and mouse**: layouts, key repeat, Num Lock, pointer speed and precision, scrolling, left-handed, touchpad
 - **Apps**: apps that start when you log in, and default apps for the web, files, text, pictures, video, music and PDFs

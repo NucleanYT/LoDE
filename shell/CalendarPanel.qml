@@ -18,10 +18,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
-    property bool leaving: false
-    Timer { id: leave; interval: 230; onTriggered: root.leaving = false }
-    visible: open || leaving
-    onOpenChanged: if (!open) { leaving = true; leave.restart() } else { goToday(false); card.forceActiveFocus() }
+    // stays on screen until it has slid away
+    Spring { id: glide; target: root.open ? 1 : 0; response: root.open ? 0.46 : 0.3; damping: root.open ? 0.8 : 1 }
+    visible: open || glide.value > 0.004
+    onOpenChanged: if (open) { goToday(false); card.forceActiveFocus() }
 
     Component.onCompleted: goToday(false)      // have this month laid out before the first opening
 
@@ -34,15 +34,21 @@ PanelWindow {
     property int year: 2026
     property int month: 0                    // 0 to 11
     property bool picking: false             // the month picker is showing
-    // the first square of the grid: the last "first day of the week" on or before the 1st
-    readonly property int first: num(year, month, 1) - (day(num(year, month, 1)).getDay() - weekStart + 7) % 7
+    // the first square of a month's grid: the last "first day of the week" on or before the 1st
+    function firstOf(y: int, m: int): int { return num(y, m, 1) - (day(num(y, m, 1)).getDay() - weekStart + 7) % 7 }
+    // turning the page: the old month leaves on one side while the new one comes in on the other
+    property int oldYear: 2026
+    property int oldMonth: 0
+    property int way: 1
+    Spring { id: turn; target: 1; response: 0.46; damping: 0.88 }
 
     function show(y: int, m: int): void {
         const dir = (y * 12 + m) - (year * 12 + month)
         if (dir === 0) return
         const t = y * 12 + m
+        oldYear = year; oldMonth = month; way = dir > 0 ? 1 : -1
         year = Math.floor(t / 12); month = ((t % 12) + 12) % 12
-        slide.from = dir > 0 ? 28 : -28; turn.restart()
+        if (open && Theme.motion) { turn.jump(0); turn.running = true }
     }
     function step(by: int): void { picking ? show(year + by, month) : show(year, month + by) }
     function pick(n: int): void { picked = n; const d = day(n); show(d.getFullYear(), d.getMonth()) }
@@ -63,6 +69,40 @@ PanelWindow {
         Image { anchors.centerIn: parent; width: 18; height: 18; rotation: parent.parent.back ? 180 : 0; sourceSize: Qt.size(36, 36); source: Theme.asset("chevron.svg") }
     }
 
+    // six weeks of a month
+    component Month: Grid {
+        id: grid
+        property int year
+        property int month
+        readonly property int first: root.firstOf(year, month)
+        y: 28; columns: 7
+        Repeater {
+            model: 42
+            Item {
+                id: sq
+                required property int index
+                readonly property int n: grid.first + index
+                readonly property var date: root.day(n)
+                readonly property bool isToday: n === root.today
+                width: card.cell; height: card.cell
+                Rectangle {
+                    anchors.centerIn: parent; width: 38; height: 38; radius: 13
+                    color: sq.isToday ? Theme.ink : area.containsMouse ? Theme.hover : Theme.clear
+                    border { width: sq.n === root.picked && !sq.isToday ? 2 : 0; color: Theme.ink }
+                    scale: push.value
+                    Spring { id: push; target: area.pressed ? 0.84 : 1; response: 0.28; damping: 0.5 }
+                    Label {
+                        anchors.centerIn: parent; text: sq.date.getDate()
+                        color: sq.isToday ? Theme.tone("white") : sq.date.getMonth() === grid.month ? Theme.ink : Theme.muted
+                        opacity: sq.isToday || sq.date.getMonth() === grid.month ? 1 : 0.6
+                        font.weight: sq.isToday ? Font.Bold : Font.Normal
+                    }
+                }
+                MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pick(sq.n) }
+            }
+        }
+    }
+
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Desk.calendarOpen = false }
 
     Item {
@@ -75,13 +115,14 @@ PanelWindow {
             width: cell * 7 + 32
             height: box.implicitHeight + 32
             x: root.width - width - 8
-            // 0: under the taskbar, 1: open. Animating this and not y keeps the slide right even before the window knows its size.
-            property real shown: root.open ? 1 : 0
+            // 0: under the taskbar, 1: open
+            readonly property real shown: glide.value
             y: clip.height + 4 - shown * (height + 12)
+            // it grows a little while it comes up, from its bottom edge
+            transform: Scale { origin.x: card.width / 2; origin.y: card.height; xScale: 0.94 + 0.06 * Math.min(1, glide.value); yScale: xScale }
             radius: 22
             color: Theme.glass
             border { width: 1; color: Theme.tone("#30000000") }
-            Behavior on shown { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
             focus: root.open
             Keys.onPressed: e => {
                 e.accepted = true
@@ -151,17 +192,12 @@ PanelWindow {
                     Item {
                         id: page
                         width: parent.width; height: parent.height
-                        ParallelAnimation {
-                            id: turn
-                            NumberAnimation { id: slide; target: page; property: "x"; to: 0; duration: 240; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: page; property: "opacity"; from: 0; to: 1; duration: 200 }
-                        }
 
                         // ---------- the days
                         Item {
                             anchors.fill: parent
-                            opacity: root.picking ? 0 : 1; visible: opacity > 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                            opacity: 1 - pickIn.value; visible: opacity > 0.01
+                            scale: 1 + 0.08 * pickIn.value
                             Row {
                                 Repeater {
                                     model: 7
@@ -173,34 +209,8 @@ PanelWindow {
                                     }
                                 }
                             }
-                            Grid {
-                                y: 28; columns: 7
-                                Repeater {
-                                    model: 42
-                                    Item {
-                                        id: sq
-                                        required property int index
-                                        readonly property int n: root.first + index
-                                        readonly property var date: root.day(n)
-                                        readonly property bool isToday: n === root.today
-                                        width: card.cell; height: card.cell
-                                        Rectangle {
-                                            anchors.centerIn: parent; width: 38; height: 38; radius: 13
-                                            color: sq.isToday ? Theme.ink : area.containsMouse ? Theme.hover : Theme.clear
-                                            border { width: sq.n === root.picked && !sq.isToday ? 2 : 0; color: Theme.ink }
-                                            scale: area.pressed ? 0.92 : 1
-                                            Behavior on scale { NumberAnimation { duration: Theme.fast } }
-                                            Label {
-                                                anchors.centerIn: parent; text: sq.date.getDate()
-                                                color: sq.isToday ? Theme.tone("white") : sq.date.getMonth() === root.month ? Theme.ink : Theme.muted
-                                                opacity: sq.isToday || sq.date.getMonth() === root.month ? 1 : 0.6
-                                                font.weight: sq.isToday ? Font.Bold : Font.Normal
-                                            }
-                                        }
-                                        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pick(sq.n) }
-                                    }
-                                }
-                            }
+                            Month { visible: turn.value < 0.995; year: root.oldYear; month: root.oldMonth; x: -root.way * width * turn.value; opacity: 1 - turn.value }
+                            Month { year: root.year; month: root.month; x: root.way * width * (1 - turn.value); opacity: Math.min(1, 0.2 + turn.value) }
                         }
 
                         // ---------- the month picker
@@ -208,8 +218,9 @@ PanelWindow {
                             id: months
                             anchors.fill: parent
                             columns: 3
-                            opacity: root.picking ? 1 : 0; visible: opacity > 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                            opacity: pickIn.value; visible: opacity > 0.01
+                            scale: 0.92 + 0.08 * pickIn.value
+                            Spring { id: pickIn; target: root.picking ? 1 : 0; response: 0.36; damping: 0.9 }
                             Repeater {
                                 model: 12
                                 Item {

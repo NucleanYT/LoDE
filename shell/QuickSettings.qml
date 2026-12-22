@@ -21,10 +21,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"
-    property bool leaving: false
-    Timer { id: leave; interval: 230; onTriggered: root.leaving = false }
-    visible: open || leaving
-    onOpenChanged: if (!open) { leaving = true; leave.restart() } else { readBack(); card.forceActiveFocus() }
+    // stays on screen until it has slid away
+    Spring { id: glide; target: root.open ? 1 : 0; response: root.open ? 0.46 : 0.3; damping: root.open ? 0.8 : 1 }
+    visible: open || glide.value > 0.004
+    onOpenChanged: if (open) { readBack(); card.forceActiveFocus() }
 
     // ---------- what is switched on
     readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -59,16 +59,19 @@ PanelWindow {
         property bool usable: true
         property string more: ""        // a Settings page
         signal flipped
+        property int turn: 0            // its place in the grid: later ones arrive a moment later
+        readonly property real come: Math.max(0, Math.min(1, glide.value * 2.1 - 0.35 - turn * 0.13))
+        transform: Translate { y: (1 - q.come) * 16 }
         Layout.fillWidth: true; Layout.preferredHeight: 98
-        opacity: usable ? 1 : 0.45
+        opacity: (usable ? 1 : 0.45) * come
         Rectangle {
             id: pill
             width: parent.width; height: 52; radius: 16
             color: q.on ? (main.containsMouse || side.containsMouse ? Theme.tone("#3a3a3d") : Theme.ink) : main.containsMouse || side.containsMouse ? Theme.hover : Theme.tone("#e4e4e9")
             border { width: q.on ? 0 : 1; color: Theme.tone("#18000000") }
-            scale: main.pressed ? 0.96 : 1
+            scale: squeeze.value
+            Spring { id: squeeze; target: main.pressed ? 0.92 : 1; response: 0.3; damping: 0.55 }
             Behavior on color { ColorAnimation { duration: Theme.fast } }
-            Behavior on scale { NumberAnimation { duration: Theme.fast } }
             Image {
                 anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: q.more ? -13 : 0 }
                 width: 22; height: 22; sourceSize: Qt.size(44, 44)
@@ -110,13 +113,14 @@ PanelWindow {
             width: Math.min(384, root.width - 16)
             height: box.implicitHeight + 28 + 56
             x: root.width - width - 8
-            // 0: under the taskbar, 1: open. Animating this and not y keeps the slide right even before the window knows its size.
-            property real shown: root.open ? 1 : 0
+            // 0: under the taskbar, 1: open
+            readonly property real shown: glide.value
             y: clip.height + 4 - shown * (height + 12)
+            // it grows a little while it comes up, from its bottom edge
+            transform: Scale { origin.x: card.width / 2; origin.y: card.height; xScale: 0.94 + 0.06 * Math.min(1, glide.value); yScale: xScale }
             radius: 22
             color: Theme.glass
             border { width: 1; color: Theme.tone("#30000000") }
-            Behavior on shown { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
             MouseArea { anchors.fill: parent }
             focus: root.open
             Keys.onEscapePressed: Desk.quickOpen = false
@@ -130,6 +134,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     columns: 3; columnSpacing: 10; rowSpacing: 4
                     Quick {
+                        turn: 0
                         label: "Wi-Fi"; icon: Networking.wifiEnabled ? "wifi" : "wifi-off"; more: "PageWifi"
                         usable: !!root.wifiDev && Networking.wifiHardwareEnabled
                         on: !!root.wifiDev && Networking.wifiEnabled
@@ -137,6 +142,7 @@ PanelWindow {
                         onFlipped: Networking.wifiEnabled = !Networking.wifiEnabled
                     }
                     Quick {
+                        turn: 1
                         label: "Bluetooth"; icon: "bluetooth"; more: "PageBluetooth"
                         usable: !!root.ad && root.ad.state !== BluetoothAdapterState.Blocked
                         on: !!root.ad && root.ad.enabled
@@ -144,22 +150,26 @@ PanelWindow {
                         onFlipped: root.ad.enabled = !root.ad.enabled
                     }
                     Quick {
+                        turn: 2
                         label: "Do not disturb"; icon: "bell-off"; more: "PageNotifications"
                         on: root.p.doNotDisturb; hint: on ? "On" : "Off"
                         onFlipped: { root.p.doNotDisturb = !root.p.doNotDisturb; Desk.save() }
                     }
                     Quick {
+                        turn: 3
                         label: "Night light"; icon: "night"; more: "PageDisplay"
                         on: root.p.nightLight; hint: on ? "On" : "Off"
                         onFlipped: { root.p.nightLight = !root.p.nightLight; Desk.save() }
                     }
                     Quick {
+                        turn: 4
                         label: "Dark mode"; icon: "contrast"; more: "PagePersonalize"
                         // both the taskbar and apps; when only one of them is dark, a click makes both dark
                         on: root.dark && Desk.darkShell; hint: on ? "On" : root.dark ? "Apps only" : Desk.darkShell ? "Taskbar only" : "Off"
                         onFlipped: root.setDark(!on)
                     }
                     Quick {
+                        turn: 5
                         label: "Tiling"; icon: "tiles"
                         on: root.p.tiling; hint: on ? "Win + T" : "Off"
                         onFlipped: { root.p.tiling = !root.p.tiling; Desk.save(); SetHub.applySystem() }

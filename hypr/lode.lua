@@ -65,13 +65,33 @@ hl.config({
     },
 })
 
-hl.curve("lode",    { type = "bezier", points = { {0.2, 0.85}, {0.25, 1} } })
-hl.curve("lodeOut", { type = "bezier", points = { {0.4, 0},    {0.9, 0.6} } })
-hl.animation({ leaf = "windowsIn",   enabled = true, speed = 3,   bezier = "lode",    style = "popin 88%" })
-hl.animation({ leaf = "windowsOut",  enabled = true, speed = 1.8, bezier = "lodeOut", style = "popin 92%" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 3.2, bezier = "lode" })
+local major, minor = tostring(hl.version()):match("(%d+)%.(%d+)")
+local function since(n) return tonumber(major or 0) > 0 or tonumber(minor or 0) >= n end
+
+hl.curve("lode",    { type = "bezier", points = { {0.32, 0.72}, {0, 1} } })
+hl.curve("lodeOut", { type = "bezier", points = { {0.4, 0},     {0.9, 0.6} } })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 2,   bezier = "lodeOut", style = "popin 88%" })
+hl.animation({ leaf = "fadeIn",      enabled = true, speed = 2,   bezier = "lode" })
+hl.animation({ leaf = "fadeOut",     enabled = true, speed = 1.8, bezier = "lodeOut" })
 hl.animation({ leaf = "fade",        enabled = true, speed = 2.4, bezier = "lode" })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 3.5, bezier = "lode",    style = "slide" })
+if since(56) then
+    -- real springs: "response" is how quick (seconds), "damping" 1 never swings past the end
+    local function spring(name, response, damping)
+        local w = 2 * math.pi / response
+        local c = 2 * damping * w
+        hl.curve(name, { type = "spring", mass = 1, stiffness = w * w, damping = c, dampening = c })
+    end
+    spring("lodePop",   0.40, 0.72)
+    spring("lodeGlide", 0.42, 0.86)
+    spring("lodeSlide", 0.52, 0.90)
+    hl.animation({ leaf = "windowsIn",   enabled = true, speed = 3, spring = "lodePop", style = "popin 78%" })
+    hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, spring = "lodeGlide" })
+    hl.animation({ leaf = "workspaces",  enabled = true, speed = 3, spring = "lodeSlide", style = "slide" })
+else
+    hl.animation({ leaf = "windowsIn",   enabled = true, speed = 4, bezier = "lode", style = "popin 78%" })
+    hl.animation({ leaf = "windowsMove", enabled = true, speed = 4, bezier = "lode" })
+    hl.animation({ leaf = "workspaces",  enabled = true, speed = 4.5, bezier = "lode", style = "slide" })
+end
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5, bezier = "lode", style = "fade" })
 
 hl.layer_rule({ name = "lode-shell", match = { namespace = "lode-.*" }, no_anim = true })
@@ -90,13 +110,16 @@ local parked = {}           -- newest last, so Win+D can bring them back
 
 local function is_parked(w) return w and w.workspace and w.workspace.special end
 
-local function minimize(w)
+local flying = {}           -- windows on their way: address -> "min" or "back"
+lode.animate = true         -- Settings → Personalize → Animations
+
+local function hide(w)
     if not w or is_parked(w) then return end
     parked[#parked + 1] = w.address
     hl.dispatch(hl.dsp.window.move({ window = w, workspace = HIDDEN, follow = false }))
 end
 
-local function restore(w)
+local function show(w)
     if not w then return end
     for i = #parked, 1, -1 do if parked[i] == w.address then table.remove(parked, i) end end
     local ws = hl.get_active_workspace()
@@ -105,6 +128,32 @@ local function restore(w)
     end
     hl.dispatch(hl.dsp.focus({ window = w }))
     hl.dispatch(hl.dsp.window.alter_zorder({ window = w, mode = "top" }))
+end
+
+-- The taskbar lets a picture of the window fly to its button or back (shell/WindowFx.qml) and then calls lode.hide or
+-- lode.show. If it doesn't answer in time, the window just goes.
+local function land(address, way, action)
+    if flying[address] ~= way then return end
+    flying[address] = nil
+    action(hl.get_window("address:" .. address))
+end
+local function fly(w, way, action, patience)
+    if not lode.animate or not w.at or not w.size then action(w) return end
+    local a = w.address
+    flying[a] = way
+    hl.dispatch(hl.dsp.event(string.format("lode:%s,%s,%d,%d,%d,%d", way, (a:gsub("^0x", "")), math.floor(w.at.x), math.floor(w.at.y), math.floor(w.size.x), math.floor(w.size.y))))
+    hl.timer(function() land(a, way, action) end, { timeout = patience, type = "oneshot" })
+end
+function lode.hide(address) land(address, "min", hide)  return hl.dsp.no_op() end
+function lode.show(address) land(address, "back", show) return hl.dsp.no_op() end
+
+local function minimize(w)
+    if not w or is_parked(w) or flying[w.address] then return end
+    fly(w, "min", hide, 220)
+end
+local function restore(w)
+    if not w or flying[w.address] then return end
+    if is_parked(w) then fly(w, "back", show, 700) else show(w) end
 end
 
 -- Each minimise request from an app is written down, so a problem can be tracked: ~/.local/state/lode/minimize-events
@@ -117,8 +166,7 @@ end
 
 -- Hyprland 0.57 added an event for an app's own minimise button.
 -- (older Hyprland doesn't know the event, and asking for it would be a config error)
-local major, minor = tostring(hl.version()):match("(%d+)%.(%d+)")
-if tonumber(major or 0) > 0 or tonumber(minor or 0) >= 57 then
+if since(57) then
     hl.on("window.minimize", function(w, on)
         lode.note_minimize(w, on)
         -- the plugin always sends "minimise"; only an explicit false means "bring it back"

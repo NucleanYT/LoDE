@@ -31,15 +31,18 @@ PopupWindow {
     implicitHeight: list.implicitHeight + 16
     color: "transparent"
     grabFocus: true
-    onVisibleChanged: if (!visible) shown = false
+    onVisibleChanged: if (!visible) { shown = false; pop.jump(0) }
 
     Rectangle {
         anchors.fill: parent
         radius: 18
         color: Theme.glass
         border { width: 1; color: Theme.tone("#30000000") }
-        opacity: root.shown ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+        // it unfolds from the button it belongs to
+        opacity: Math.min(1, pop.value * 1.5)
+        scale: 0.86 + 0.14 * pop.value
+        transformOrigin: Item.Bottom
+        Spring { id: pop; target: root.shown ? 1 : 0; response: 0.32; damping: 0.74 }
         Column {
             id: list
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }

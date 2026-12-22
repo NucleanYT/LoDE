@@ -36,17 +36,19 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/lode"
 mkdir -p "$DEST" "$CONF"
 rm -rf "$DEST/shell" "$DEST/hypr" "$DEST/tools"
 cp -r shell hypr plugin tools "$DEST/"
-# LoDE's own mouse pointer, Lona
+# LoDE's own icons and mouse pointer, Lona
 ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
-mkdir -p "$ICONS"; rm -rf "$ICONS/Lona"; cp -a cursors/Lona "$ICONS/Lona"
-# LoDE's icons: Colloid, grey (from its maker's GitHub; skipped if you have it already)
+mkdir -p "$ICONS"
+newicons=; [ -d "$ICONS/Lona/apps" ] || newicons=1
+rm -rf "$ICONS/Lona" "$ICONS/Lona-dark"; cp -a icons/Lona icons/Lona-dark "$ICONS/"
+# Colloid (grey) for apps with a logo of their own, like browsers and games (from its maker's GitHub; skipped if you have it already)
 if [ ! -f "$ICONS/Colloid-Grey/index.theme" ]; then
     echo "Getting the Colloid icons…"
     tmp=$(mktemp -d)
     if git clone -q --depth 1 https://github.com/vinceliuice/Colloid-icon-theme "$tmp/colloid" && (cd "$tmp/colloid" && ./install.sh -t grey -d "$ICONS" >/dev/null); then
         echo "Colloid icons installed."
     else
-        echo "Couldn't get the Colloid icons right now; apps show their own icons until you pick a theme in Settings → Icons."
+        echo "Couldn't get the Colloid icons right now; apps with a logo of their own just show their own icon."
     fi
     rm -rf "$tmp"
 fi
@@ -75,6 +77,13 @@ if [ ! -f "$CONF/settings.json" ]; then
     echo "Keyboard layout: $kb"
     echo "Pinned: ${list:-nothing yet}"
 else echo "Keeping your settings.json"; fi
+# LoDE's icons used to be Colloid: whoever still has that default gets Lona, once
+if [ -n "$newicons" ] && grep -q '"iconTheme": *"Colloid-Grey"' "$CONF/settings.json"; then
+    sed -i 's/"iconTheme": *"Colloid-Grey"/"iconTheme": "Lona"/' "$CONF/settings.json"
+    if [ -f "$CONF/system.lua" ]; then sed -i 's/"QS_ICON_THEME", "Colloid-Grey"/"QS_ICON_THEME", "Lona"/' "$CONF/system.lua"; fi
+    case "$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || true)" in *Colloid-Grey*) LODE_NO_RESTART=1 sh tools/lode-icons.sh apply Lona auto >/dev/null || true ;; esac
+    echo "Icons: Lona, LoDE's own (Settings → Icons has the others)"
+fi
 if [ ! -f "$CONF/user.lua" ]; then
     cat > "$CONF/user.lua" <<EOF
 -- Your own LoDE changes. This file is loaded last and is never overwritten.

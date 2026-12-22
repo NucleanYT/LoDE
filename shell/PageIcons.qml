@@ -47,7 +47,7 @@ ColumnLayout {
         const url = "https://api.gnome-look.org/ocs/v1/content/data?format=json&categories=132&pagesize=12"
             + "&sortmode=" + sort + "&page=" + pageNo + (search.text.trim() ? "&search=" + encodeURIComponent(search.text.trim()) : "")
         SetHub.sh("curl -fsSL -m 25 " + SetHub.quote(url), (o, code) => {
-            if (mine !== pg.asked) return
+            if (!pg || mine !== pg.asked) return      // left the page, or asked for something newer
             let d = null
             try { d = JSON.parse(o) } catch (e) {}
             if (code !== 0 || !d || d.status !== "ok") { pg.storeState = "error"; return }

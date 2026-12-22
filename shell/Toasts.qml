@@ -1,5 +1,5 @@
-// Notifications in the corner above the clock. They slide in from the right, and when their time is up,
-// you click them or the app takes them back, they slide out and fade, and the ones below close the gap.
+// Notifications in the corner above the clock. They spring in from the right while the others move up to make room.
+// When their time is up, you click them or the app takes them back, they slide out and the gap closes.
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
@@ -9,10 +9,11 @@ PanelWindow {
     id: root
     WlrLayershell.namespace: "lode-toasts"
     WlrLayershell.layer: WlrLayer.Overlay
-    anchors { right: true; bottom: true }
-    margins { right: 8; bottom: 8 }
-    implicitWidth: 380
-    implicitHeight: Math.max(1, col.height)
+    // the window is as tall as the screen, so it never has to change size during a movement; clicks go through the empty part
+    anchors { right: true; bottom: true; top: true }
+    margins { bottom: 8 }
+    implicitWidth: 460
+    mask: Region { item: col }
     exclusiveZone: 0
     color: "transparent"
     visible: rows.count > 0 && !Desk.quickOpen && !Desk.calendarOpen     // those panels cover this corner
@@ -67,7 +68,8 @@ PanelWindow {
 
     Column {
         id: col
-        width: parent.width
+        anchors { bottom: parent.bottom; right: parent.right; rightMargin: 8 }
+        width: 380
         Repeater {
             model: rows
             Item {
@@ -84,23 +86,13 @@ PanelWindow {
                 readonly property var note: root.live[key] ?? null
                 width: col.width
                 // the slot keeps the toast's height plus the gap, and folds to nothing as the toast leaves
-                property real fold: 1
-                height: (card.height + 8) * fold
-                clip: leaving
-
-                property real come: 0
-                Component.onCompleted: come = 1
-                Behavior on come { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
-
-                onLeavingChanged: if (leaving) out.start()
-                SequentialAnimation {
-                    id: out
-                    ParallelAnimation {
-                        NumberAnimation { target: card; property: "x"; to: 60; duration: 220; easing.type: Easing.InCubic }
-                        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InCubic }
-                    }
-                    NumberAnimation { target: slot; property: "fold"; to: 0; duration: 200; easing.type: Easing.InOutCubic }
-                    ScriptAction { script: { const i = root.find(slot.key); if (i >= 0) rows.remove(i) } }
+                height: (card.height + 8) * Math.max(0, fold.value)
+                Spring { id: come; target: slot.leaving ? 0 : 1; from: 0; response: slot.leaving ? 0.34 : 0.5; damping: slot.leaving ? 1 : 0.76 }
+                Spring {
+                    id: fold
+                    target: slot.leaving && come.value < 0.35 ? 0 : 1; from: 0
+                    response: 0.42; damping: 0.92
+                    onSettled: if (slot.leaving && target === 0) { const i = root.find(slot.key); if (i >= 0) rows.remove(i) }
                 }
 
                 Timer {
@@ -111,9 +103,10 @@ PanelWindow {
 
                 Rectangle {
                     id: card
-                    y: 0
-                    x: (1 - slot.come) * 48
-                    opacity: slot.come
+                    // comes in from past the edge of the screen
+                    x: (1 - come.value) * 420
+                    opacity: Math.min(1, come.value * 1.6)
+                    scale: 0.92 + 0.08 * Math.min(1, come.value)
                     width: slot.width
                     height: Math.max(72, body.implicitHeight + 30)
                     radius: 20

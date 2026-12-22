@@ -27,7 +27,12 @@ ShellRoot {
                 opacity: 0
                 onSourceChanged: opacity = 0
                 onStatusChanged: if (status === Image.Ready) fade.restart()
-                NumberAnimation { id: fade; target: over; property: "opacity"; from: 0; to: 1; duration: 700; easing.type: Easing.InOutQuad; onFinished: under.source = over.source }
+                ParallelAnimation {
+                    id: fade
+                    NumberAnimation { target: over; property: "opacity"; from: 0; to: 1; duration: Theme.motion ? 650 : 0; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: over; property: "scale"; from: 1.06; to: 1; duration: Theme.motion ? 1300 : 0; easing.type: Easing.OutQuint }
+                    onFinished: under.source = over.source
+                }
             }
         }
     }
@@ -39,6 +44,7 @@ ShellRoot {
     QuickSettings {}
     CalendarPanel {}
     Toasts {}
+    WindowFx {}
     Services {}
 
     IpcHandler {

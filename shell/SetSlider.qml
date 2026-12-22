@@ -8,16 +8,17 @@ Item {
     signal done
     implicitWidth: 220; implicitHeight: 28
     opacity: enabled ? 1 : 0.45
+    readonly property real thick: 6 + 3 * hold.value     // the track gets thicker while you hold it
+    Spring { id: hold; target: drag.pressed ? 1 : 0; response: 0.3; damping: 0.62 }
     readonly property real t: Math.max(0, Math.min(1, (value - from) / (to - from)))
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.tone("#dcdce1") }
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: knob.x + knob.width / 2; height: 6; radius: 3; color: Theme.ink }
+    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: thick; radius: height / 2; color: Theme.tone("#dcdce1") }
+    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: knob.x + knob.width / 2; height: thick; radius: height / 2; color: Theme.ink }
     Rectangle {
         id: knob
         x: (sl.width - width) * sl.t
         anchors.verticalCenter: parent.verticalCenter
         width: 22; height: 22; radius: 11; color: Theme.tone("white"); border { width: 1; color: Theme.tone("#c8c8cd") }
-        scale: drag.pressed ? 1.12 : 1
-        Behavior on scale { NumberAnimation { duration: Theme.fast } }
+        scale: 1 + 0.2 * hold.value
     }
     MouseArea {
         id: drag

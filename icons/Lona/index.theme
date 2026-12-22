@@ -1,0 +1,34 @@
+[Icon Theme]
+Name=Lona
+Comment=LoDE's own icons and mouse pointer: black, silver and white
+Inherits=Colloid-Grey-Light,Colloid-Grey,Adwaita,hicolor
+Example=folder
+Directories=apps,places,mimetypes,devices
+
+[apps]
+Context=Applications
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+
+[places]
+Context=Places
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+
+[mimetypes]
+Context=MimeTypes
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable
+
+[devices]
+Context=Devices
+Size=64
+MinSize=16
+MaxSize=512
+Type=Scalable

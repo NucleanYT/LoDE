@@ -31,18 +31,30 @@ ColumnLayout {
             MouseArea { id: m; anchors.fill: parent; enabled: pick.enabled; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pick.open = !pick.open; if (pick.open && pick.searchable) filter.grab() } }
         }
     }
-    SetField { id: filter; visible: pick.open && pick.searchable; Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.bottomMargin: 10; placeholder: "Search" }
-    Flow {
-        visible: pick.open
-        Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.bottomMargin: 14
-        spacing: 8
-        Repeater {
-            model: pick.shown
-            SetButton {
-                required property var modelData
-                text: modelData[1]
-                strong: pick.value === modelData[0]
-                onClicked: { pick.open = false; filter.text = ""; pick.picked(modelData[0]) }
+    // the list unfolds and folds
+    Item {
+        Layout.fillWidth: true
+        visible: fold.value > 0.004
+        implicitHeight: Math.max(0, inside.implicitHeight * fold.value)
+        clip: true
+        Spring { id: fold; target: pick.open ? 1 : 0; response: 0.38; damping: 0.9 }
+        ColumnLayout {
+            id: inside
+            width: parent.width; spacing: 0
+            opacity: Math.min(1, fold.value * 1.3 - 0.2)
+            SetField { id: filter; visible: pick.searchable; Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.topMargin: 2; Layout.bottomMargin: 10; placeholder: "Search" }
+            Flow {
+                Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.topMargin: 2; Layout.bottomMargin: 14
+                spacing: 8
+                Repeater {
+                    model: pick.open || fold.value > 0.004 ? pick.shown : []
+                    SetButton {
+                        required property var modelData
+                        text: modelData[1]
+                        strong: pick.value === modelData[0]
+                        onClicked: { pick.open = false; filter.text = ""; pick.picked(modelData[0]) }
+                    }
+                }
             }
         }
     }
