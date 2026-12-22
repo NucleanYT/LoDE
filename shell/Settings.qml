@@ -17,14 +17,14 @@ ShellRoot {
         ["PageDisplay", "Display", "video-display", "screen monitor resolution refresh rate hz scale size night light brightness arrange"],
         ["PageSound", "Sound", "audio-volume-high", "volume speakers headphones microphone mic input output mute apps mixer"],
         ["PagePersonalize", "Personalize", "preferences-desktop-wallpaper", "wallpaper background dark mode theme corners round gaps blur animations shadows"],
-        ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar pinned pin clock seconds date battery percentage app names size"],
+        ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar dark mode black pinned pin clock seconds date battery percentage app names size"],
         ["PageNotifications", "Notifications", "preferences-desktop-notification", "notifications do not disturb popups alerts"],
         ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
         ["PageIcons", "Icons", "preferences-desktop-icons", "icons icon theme app icons colloid papirus look style gnome-look download"],
         ["PagePointer", "Mouse pointer", "input-mouse", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
         ["PageKeyboard", "Keyboard and mouse", "input-keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
         ["PageApps", "Apps", "applications-other", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
-        ["PageTime", "Date and time", "preferences-system-time", "date time timezone time zone clock 24-hour 12-hour automatic"],
+        ["PageTime", "Date and time", "preferences-system-time", "date time timezone time zone clock 24-hour 12-hour automatic calendar week monday sunday"],
         ["PageUpdates", "Updates", "system-software-update", "updates update upgrade pacman yay aur packages new version lode github"],
         ["PageAbout", "About", "help-about", "about version computer name processor cpu memory ram graphics gpu disk system"]
     ]

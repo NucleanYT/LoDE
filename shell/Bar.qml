@@ -154,21 +154,24 @@ PanelWindow {
                 }
             }
 
-            Column {
-                id: clockCol
-                Layout.leftMargin: 6
+            // the clock opens the calendar; right-click it for Date and time in Settings
+            Tile {
+                id: clockTile
                 readonly property var p: Desk.prefs
                 readonly property string fmt: {
                     const f = p.clock === "24" ? "HH:mm" : p.clock === "12" ? "h:mm AP" : Qt.locale().timeFormat(Locale.ShortFormat)
                     return p.clockSeconds ? f.replace("mm", "mm:ss") : f
                 }
-                SystemClock { id: clock; precision: clockCol.p.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
-                Label {
-                    anchors.right: parent.right; text: Qt.locale().toString(clock.date, parent.fmt); font.weight: Font.DemiBold
-                    // the clock opens Date and time
-                    MouseArea { anchors { fill: parent; leftMargin: -40; bottomMargin: clockCol.p.clockDate ? -18 : 0 } cursorShape: Qt.PointingHandCursor; onClicked: Desk.openSettings("PageTime") }
+                Layout.preferredWidth: clockCol.implicitWidth + 20; Layout.preferredHeight: 40
+                on: Desk.calendarOpen
+                onClicked: e => { if (e.button === Qt.RightButton) Desk.openSettings("PageTime"); else Desk.calendarOpen = !Desk.calendarOpen }
+                SystemClock { id: clock; precision: clockTile.p.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
+                Column {
+                    id: clockCol
+                    anchors.centerIn: parent
+                    Label { anchors.right: parent.right; text: Qt.locale().toString(clock.date, clockTile.fmt); font.weight: Font.DemiBold }
+                    Label { visible: clockTile.p.clockDate; anchors.right: parent.right; text: Qt.locale().toString(clock.date, "ddd d MMM"); color: Theme.muted; font.pixelSize: 12 }
                 }
-                Label { visible: parent.p.clockDate; anchors.right: parent.right; text: Qt.locale().toString(clock.date, "ddd d MMM"); color: Theme.muted; font.pixelSize: 12 }
             }
         }
     }

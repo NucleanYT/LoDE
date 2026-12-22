@@ -8,10 +8,15 @@ import QtQuick
 Singleton {
     id: root
     property bool startOpen: false
-    Binding { target: Theme; property: "dark"; value: settings.darkApps === "on" }
+    // the taskbar, Start, panels, notifications and Settings: their own switch, and until it is used they go along with the apps
+    readonly property bool darkShell: (settings.darkShell || settings.darkApps) === "on"
+    Binding { target: Theme; property: "dark"; value: root.darkShell }
     property bool quickOpen: false        // quick settings, next to the clock
-    onStartOpenChanged: if (startOpen) quickOpen = false
-    onQuickOpenChanged: if (quickOpen) startOpen = false
+    property bool calendarOpen: false     // the calendar, from the clock
+    // one panel at a time
+    onStartOpenChanged: if (startOpen) { quickOpen = false; calendarOpen = false }
+    onQuickOpenChanged: if (quickOpen) { startOpen = false; calendarOpen = false }
+    onCalendarOpenChanged: if (calendarOpen) { startOpen = false; quickOpen = false }
     readonly property bool onHyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lode"
     readonly property alias pinned: settings.pinned
@@ -87,6 +92,7 @@ Singleton {
             property string clock: ""                   // "", "24" or "12"
             property bool clockSeconds: false
             property bool clockDate: true
+            property string weekStart: ""               // the calendar: "", "monday" or "sunday"
             property bool appNames: true
             property bool batteryPercent: true
             // notifications
@@ -98,6 +104,7 @@ Singleton {
             // apps
             property list<string> autostart: []
             property string filesApp: ""
+            property string darkShell: ""               // "on" or "off"; empty: the same as darkApps
             property string darkApps: ""                // "on" or "off"; empty: leave the system as it is
         }
     }
@@ -156,6 +163,7 @@ gsettings get $k color-scheme`
         settings.clock = ""
         settings.clockSeconds = false
         settings.clockDate = true
+        settings.weekStart = ""
         settings.appNames = true
         settings.batteryPercent = true
         settings.doNotDisturb = false

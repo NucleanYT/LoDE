@@ -43,7 +43,7 @@ PanelWindow {
     }
     function setDark(v: bool): void {
         dark = v
-        p.darkApps = v ? "on" : "off"; Desk.save()
+        p.darkShell = p.darkApps = v ? "on" : "off"; Desk.save()
         SetHub.sh(Desk.darkScript(v), o => root.dark = o.includes("dark"))
     }
     function page(name: string): void { Desk.quickOpen = false; Desk.openSettings(name) }
@@ -109,11 +109,13 @@ PanelWindow {
             width: Math.min(384, root.width - 16)
             height: box.implicitHeight + 28 + 56
             x: root.width - width - 8
-            y: root.open ? clip.height - 8 - height : clip.height + 4
+            // 0: under the taskbar, 1: open. Animating this and not y keeps the slide right even before the window knows its size.
+            property real shown: root.open ? 1 : 0
+            y: clip.height + 4 - shown * (height + 12)
             radius: 22
             color: Theme.glass
             border { width: 1; color: Theme.tone("#30000000") }
-            Behavior on y { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
+            Behavior on shown { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
             MouseArea { anchors.fill: parent }
             focus: root.open
             Keys.onEscapePressed: Desk.quickOpen = false
@@ -151,9 +153,10 @@ PanelWindow {
                         onFlipped: { root.p.nightLight = !root.p.nightLight; Desk.save() }
                     }
                     Quick {
-                        label: "Dark apps"; icon: "contrast"; more: "PagePersonalize"
-                        on: root.dark; hint: on ? "On" : "Off"
-                        onFlipped: root.setDark(!root.dark)
+                        label: "Dark mode"; icon: "contrast"; more: "PagePersonalize"
+                        // both the taskbar and apps; when only one of them is dark, a click makes both dark
+                        on: root.dark && Desk.darkShell; hint: on ? "On" : root.dark ? "Apps only" : Desk.darkShell ? "Taskbar only" : "Off"
+                        onFlipped: root.setDark(!on)
                     }
                     Quick {
                         label: "Tiling"; icon: "tiles"

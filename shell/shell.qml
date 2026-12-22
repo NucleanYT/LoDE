@@ -15,7 +15,7 @@ ShellRoot {
             WlrLayershell.layer: WlrLayer.Background
             exclusionMode: ExclusionMode.Ignore
             anchors { left: true; right: true; top: true; bottom: true }
-            color: Theme.ink
+            color: "#1d1d1f"
             Image { id: under; anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize.width: width * Screen.devicePixelRatio }
             Image {
                 id: over
@@ -37,13 +37,15 @@ ShellRoot {
     }
     StartMenu {}
     QuickSettings {}
+    CalendarPanel {}
     Toasts {}
     Services {}
 
     IpcHandler {
         target: "lode"
         function start(): void { Desk.startOpen = !Desk.startOpen }
-        function close(): void { Desk.startOpen = false; Desk.quickOpen = false }
+        function close(): void { Desk.startOpen = false; Desk.quickOpen = false; Desk.calendarOpen = false }
+        function calendar(): void { Desk.calendarOpen = !Desk.calendarOpen }
         function quick(): void { Desk.quickOpen = !Desk.quickOpen }
         function wallpaper(): void { Desk.nextWallpaper() }
         // Win + T: tiling on or off, saved and applied through system.lua

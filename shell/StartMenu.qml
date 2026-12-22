@@ -164,12 +164,13 @@ PanelWindow {
         width: Desk.prefs.startWidth > 0 ? Math.max(minW, Math.min(Desk.prefs.startWidth, root.width - 16)) : Math.min(468, root.width - 16)
         height: Desk.prefs.startHeight > 0 ? Math.max(minH, Math.min(Desk.prefs.startHeight, root.height - 84)) : Math.min(560, root.height - 84, 124 + root.contentH)
         x: !Desk.startCenter ? 8 : Math.round((root.width - width) / 2)
-        y: root.open ? clip.height - 8 - height : clip.height + 4
+        // 0: under the taskbar, 1: open. Animating this and not y keeps the slide right even before the window knows its size.
+        property real shown: root.open ? 1 : 0
+        y: clip.height + 4 - shown * (height + 12)
         radius: 22
         color: Theme.glass
         border { width: 1; color: Theme.tone("#30000000") }
-        Behavior on y {
-            enabled: !root.resizing
+        Behavior on shown {
             NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic }
         }
         MouseArea { anchors.fill: parent; onClicked: root.confirm = "" }

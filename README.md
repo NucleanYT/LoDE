@@ -1,4 +1,4 @@
-# LoDE 0.2.5
+# LoDE 0.2.6
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -23,6 +23,7 @@ LoDE needs Hyprland 0.55 or newer. Then log out and pick **LoDE** on the login s
 | Win + T | Tiling on or off: windows side by side instead of floating |
 | Win + V | Float or tile the window in front |
 | Win + A | Quick settings |
+| Win + N | Calendar |
 | Win + Up / Down | Maximise / restore, then minimise |
 | Alt + Tab | Next window |
 | Alt + F4 | Close |
@@ -32,7 +33,9 @@ LoDE needs Hyprland 0.55 or newer. Then log out and pick **LoDE** on the login s
 | Win + 1 to 9 | Workspaces |
 | Win + Shift + Q | Log out, also if the taskbar is broken |
 
-Click the Wi-Fi, sound and battery icons next to the clock for **quick settings**, like on Windows: Wi-Fi, Bluetooth, do not disturb, night light, dark apps and tiling, plus brightness and volume. Click the arrow on a button (or right-click it) for its page in Settings. Scroll on those icons to change the volume.
+Click the Wi-Fi, sound and battery icons next to the clock for **quick settings**, like on Windows: Wi-Fi, Bluetooth, do not disturb, night light, dark mode and tiling, plus brightness and volume. Click the arrow on a button (or right-click it) for its page in Settings. Scroll on those icons to change the volume.
+
+Click the clock for the **calendar**. The arrows or the mouse wheel change the month, the month's name opens a month picker, and clicking a day shows how many days away it is. Right-click the clock for Date and time in Settings.
 
 Right-click a taskbar button for its menu. Right-click an app in Start to pin it. Start shows your pinned apps first, then every app grouped by type (Internet, Games, Office and so on). Type to search, or use the arrow keys and Enter.
 
@@ -45,7 +48,7 @@ Open **Settings** from Start (the gear next to the power buttons), or click the 
 - **Wi-Fi** and **Bluetooth**: turn on and off, connect, pair, forget
 - **Display**: resolution, refresh rate, size of text and apps, screen order, brightness, night light
 - **Sound**: volume, speakers and microphone, and the volume of each app
-- **Personalize**: nine wallpapers (dunes, northern lights, mountains, moonlit sea, misty forest, a planet, black silk) or your own picture, dark mode (the taskbar, Start, quick settings, notifications and Settings go dark too, and apps follow; it remembers your own dark theme), rounded corners, space between windows, animations, shadows, blur
+- **Personalize**: nine wallpapers (dunes, northern lights, mountains, moonlit sea, misty forest, a planet, black silk) or your own picture, dark mode, with one switch for the taskbar, Start and panels and one for apps (it remembers your own dark theme; the quick settings button does both), rounded corners, space between windows, animations, shadows, blur
 - **Start and taskbar**: where Start opens, app names, battery percentage, clock format, seconds, date, pinned apps
 - **Notifications**: do not disturb, how long pop-ups stay. Pop-ups slide in, and slide out when their time is up
 - **Power and battery**: battery, power mode, screen off and sleep when idle
@@ -70,7 +73,6 @@ Behind the scenes:
 
 - The minimise (–) button inside apps needs a small Hyprland plugin that LoDE builds when you log in (Hyprland 0.57 or newer; it is rebuilt by itself after Hyprland updates). If it can't be built, or Hyprland ever crashed with it, it turns itself off and tells you. Settings → Personalize shows its state and can turn it off. Each minimise request is written to `~/.local/state/lode/minimize-events`, which helps if it doesn't work.
 - Title bars on apps that don't draw their own. Use the taskbar menu, Alt+F4 or Win+drag for those.
-- A calendar
 - Double-clicking .exe files
 - Win+L and the Lock button only work if you have hyprlock set up
 

@@ -12,6 +12,7 @@ ColumnLayout {
     Component.onCompleted: { SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => pg.dark = o.includes("dark")); readPlugin() }
     function setDark(v: bool): void {
         busy = true; dark = v
+        if (!p.darkShell) p.darkShell = Desk.darkShell ? "on" : "off"     // this switch is for apps only
         p.darkApps = v ? "on" : "off"
         SetHub.sh(Desk.darkScript(v), o => { pg.dark = o.includes("dark"); pg.busy = false })
     }
@@ -58,9 +59,14 @@ ColumnLayout {
         }
     }
     SetGroup {
-        heading: "Apps"
+        heading: "Dark mode"
         SetRow {
-            text: "Dark mode for apps"
+            text: "Dark taskbar and Start"
+            hint: "Also quick settings, the calendar, notifications and this window"
+            SetToggle { on: Desk.darkShell; onFlipped: v => { pg.p.darkShell = v ? "on" : "off"; Desk.save() } }
+        }
+        SetRow {
+            text: "Dark apps"
             hint: "Apps that support it, like Firefox, Files and most GTK apps, switch to dark colours"
             SetToggle { enabled: !pg.busy; on: pg.dark; onFlipped: v => pg.setDark(v) }
         }

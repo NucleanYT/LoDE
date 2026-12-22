@@ -57,4 +57,11 @@ ColumnLayout {
             SetToggle { on: pg.p.clockDate; onFlipped: v => { pg.p.clockDate = v; Desk.save() } }
         }
     }
+    SetGroup {
+        heading: "Calendar"
+        SetRow {
+            text: "Week starts on"; hint: "Click the clock to open the calendar"
+            SetChoice { options: [["", "Automatic"], ["monday", "Monday"], ["sunday", "Sunday"]]; value: pg.p.weekStart; onPicked: v => { pg.p.weekStart = v; Desk.save() } }
+        }
+    }
 }

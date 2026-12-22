@@ -27,13 +27,14 @@ Singleton {
     })
     function tone(c: string): color { return dark ? (darkTones[c] ?? c) : c }
     readonly property string font: "Inter"
-    readonly property string version: "0.2.5"
+    readonly property string version: "0.2.6"
     readonly property int fast: 160
     readonly property int slow: 260
     readonly property list<real> curve: [0.2, 0.85, 0.25, 1, 1, 1]
     // icons come in a dark and a light (-light) version; dark mode swaps them, so they always stand out
     function asset(name: string): string {
-        if (dark && name.endsWith(".svg") && !name.startsWith("logo") && !name.includes("/"))
+        if (dark && name.startsWith("logo-dark")) name = "logo-light.svg"
+        else if (dark && name.endsWith(".svg") && !name.includes("/"))
             name = name.endsWith("-light.svg") ? name.replace("-light.svg", ".svg") : name.replace(".svg", "-light.svg")
         return Qt.resolvedUrl("assets/" + name)
     }

@@ -15,7 +15,7 @@ PanelWindow {
     implicitHeight: Math.max(1, col.height)
     exclusiveZone: 0
     color: "transparent"
-    visible: rows.count > 0 && !Desk.quickOpen     // quick settings covers this corner
+    visible: rows.count > 0 && !Desk.quickOpen && !Desk.calendarOpen     // those panels cover this corner
 
     // What is on screen. Each row keeps its own copy of the text, so a notification can still fade out
     // after the app has taken it back and the notification itself is gone.

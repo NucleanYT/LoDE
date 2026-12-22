@@ -23,6 +23,11 @@ ColumnLayout {
     SetGroup {
         heading: "Taskbar"
         SetRow {
+            text: "Dark taskbar and Start"
+            hint: "Dark apps are in Personalize"
+            SetToggle { on: Desk.darkShell; onFlipped: v => { pg.p.darkShell = v ? "on" : "off"; Desk.save() } }
+        }
+        SetRow {
             text: "Show app names"
             hint: "Next to the icons of open windows, while there is room"
             SetToggle { on: pg.p.appNames; onFlipped: v => { pg.p.appNames = v; Desk.save() } }
