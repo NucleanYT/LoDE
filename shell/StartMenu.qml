@@ -127,7 +127,7 @@ PanelWindow {
         Rectangle {
             anchors { fill: parent; margins: 2 }
             radius: 14
-            color: cell.picked ? "#dcdce1" : "transparent"
+            color: cell.picked ? "#dcdce1" : Theme.clear
             scale: area.pressed ? 0.95 : 1
             Behavior on color { ColorAnimation { duration: Theme.fast } }
             Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
@@ -243,7 +243,7 @@ PanelWindow {
                         visible: modelData[0] !== "lock" || Desk.canLock
                         Layout.preferredWidth: asking ? 50 + ask.implicitWidth : 38; Layout.preferredHeight: 36
                         radius: 13; clip: true
-                        color: asking ? Theme.ink : actArea.containsMouse ? Theme.hover : "transparent"
+                        color: asking ? Theme.ink : actArea.containsMouse ? Theme.hover : Theme.clear
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
                         Image { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: Theme.asset(act.modelData[1] + (act.asking ? "-light.svg" : ".svg")) }

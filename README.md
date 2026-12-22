@@ -1,4 +1,4 @@
-# LoDE 0.2.0
+# LoDE 0.2.1
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.

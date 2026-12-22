@@ -85,7 +85,7 @@ ShellRoot {
                                 required property int modelData
                                 readonly property bool on: app.page === modelData
                                 Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 12
-                                color: on ? "white" : m.containsMouse ? "#dfdfe4" : "transparent"
+                                color: on ? "white" : m.containsMouse ? "#dfdfe4" : Theme.clear
                                 border { width: on ? 1 : 0; color: "#dcdce1" }
                                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                                 AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; icon: app.pages[item.modelData][2]; name: app.pages[item.modelData][1] }

@@ -17,7 +17,7 @@ Rectangle {
                 required property var modelData
                 readonly property bool on: ch.value === modelData[0]
                 implicitWidth: t.implicitWidth + 26; implicitHeight: 28; radius: 14
-                color: on ? "white" : "transparent"
+                color: on ? "white" : "#00ffffff"
                 border { width: on ? 1 : 0; color: "#dcdce1" }
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 Label { id: t; anchors.centerIn: parent; text: opt.modelData[1]; font.pixelSize: 13; font.weight: opt.on ? Font.DemiBold : Font.Normal }
