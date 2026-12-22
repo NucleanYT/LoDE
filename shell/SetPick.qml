@@ -1,0 +1,56 @@
+// A setting with many choices: shows the current one, opens into a list to pick from.
+import QtQuick
+import QtQuick.Layouts
+ColumnLayout {
+    id: pick
+    property string text
+    property string hint: ""
+    property var options: []        // [value, label]
+    property var value
+    property string none: "Choose"
+    property bool searchable: options.length > 12
+    property bool open: false
+    property bool line: true
+    signal picked(var value)
+    readonly property string current: (options.find(o => o[0] === value) ?? [null, none])[1]
+    readonly property var shown: {
+        const w = filter.text.toLowerCase()
+        return options.filter(o => !w || String(o[1]).toLowerCase().includes(w)).slice(0, 80)
+    }
+    Layout.fillWidth: true
+    spacing: 0
+    SetRow {
+        text: pick.text; hint: pick.hint; line: false
+        Rectangle {
+            implicitWidth: Math.min(260, cur.implicitWidth + 44); implicitHeight: 34; radius: 17
+            color: m.containsMouse || pick.open ? "#e8e8ed" : "#f0f0f3"
+            opacity: pick.enabled ? 1 : 0.45
+            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            Label { id: cur; x: 14; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; text: pick.current; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Label { anchors { right: parent.right; rightMargin: 13; verticalCenter: parent.verticalCenter } text: "⌄"; font.pixelSize: 15; rotation: pick.open ? 180 : 0; Behavior on rotation { NumberAnimation { duration: Theme.fast } } }
+            MouseArea { id: m; anchors.fill: parent; enabled: pick.enabled; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { pick.open = !pick.open; if (pick.open && pick.searchable) filter.grab() } }
+        }
+    }
+    SetField { id: filter; visible: pick.open && pick.searchable; Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.bottomMargin: 10; placeholder: "Search" }
+    Flow {
+        visible: pick.open
+        Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; Layout.bottomMargin: 14
+        spacing: 8
+        Repeater {
+            model: pick.shown
+            SetButton {
+                required property var modelData
+                text: modelData[1]
+                strong: pick.value === modelData[0]
+                onClicked: { pick.open = false; filter.text = ""; pick.picked(modelData[0]) }
+            }
+        }
+    }
+    Rectangle { visible: pick.line && !lastOne; Layout.fillWidth: true; Layout.leftMargin: 18; height: 1; color: "#ececf0"
+        readonly property bool lastOne: {
+            const c = pick.parent ? pick.parent.children : []
+            for (let i = c.length - 1; i >= 0; i--) if (c[i].visible && c[i].implicitHeight > 0) return c[i] === pick
+            return true
+        }
+    }
+}

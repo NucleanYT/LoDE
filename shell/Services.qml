@@ -1,0 +1,54 @@
+// Things LoDE runs in the background, following the settings: startup apps, night light, and turning the screen off when idle.
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+Scope {
+    id: svc
+    readonly property var p: Desk.prefs
+
+    // ---------- startup apps, once per login
+    Process {
+        running: true
+        command: ["sh", "-c", "m=\"${XDG_RUNTIME_DIR:-/tmp}/lode-started\"; [ -e \"$m\" ] && exit 1; touch \"$m\""]
+        onExited: code => { if (code === 0) startApps.start() }
+    }
+    Timer {
+        id: startApps
+        interval: 1500
+        repeat: true
+        property int tries: 0
+        // the app list fills in shortly after login
+        onTriggered: {
+            if (!DesktopEntries.applications.values.length && ++tries < 10) return
+            stop()
+            for (const id of svc.p.autostart) Desk.launch(DesktopEntries.applications.values.find(a => a.id === id))
+        }
+    }
+
+    // ---------- night light (hyprsunset)
+    Process {
+        id: sunset
+        command: ["hyprsunset", "-t", String(svc.p.nightWarmth)]
+        running: svc.p.nightLight
+        onCommandChanged: if (running) { running = false; Qt.callLater(() => running = svc.p.nightLight) }
+    }
+
+    // ---------- screen off and sleep when idle (hypridle)
+    readonly property string idleConf: {
+        const on = "hyprctl dispatch 'lode.screen(true)'"
+        const parts = [`general {\n    after_sleep_cmd = ${on}\n}`]
+        if (p.screenOff > 0) parts.push(`listener {\n    timeout = ${p.screenOff * 60}\n    on-timeout = hyprctl dispatch 'lode.screen(false)'\n    on-resume = ${on}\n}`)
+        if (p.sleepAfter > 0) parts.push(`listener {\n    timeout = ${p.sleepAfter * 60}\n    on-timeout = systemctl suspend\n}`)
+        return "# Written by LoDE from your Settings.\n" + parts.join("\n\n") + "\n"
+    }
+    FileView { id: idleFile; path: Desk.configDir + "/hypridle.conf"; printErrors: false; atomicWrites: true }
+    onIdleConfChanged: restartIdle.restart()
+    Timer { id: restartIdle; interval: 400; onTriggered: { idleFile.setText(svc.idleConf); idle.running = false; Qt.callLater(() => idle.running = svc.p.screenOff > 0 || svc.p.sleepAfter > 0) } }
+    Process {
+        id: idle
+        command: ["hypridle", "-c", Desk.configDir + "/hypridle.conf"]
+        running: false
+    }
+    Component.onCompleted: restartIdle.restart()
+}

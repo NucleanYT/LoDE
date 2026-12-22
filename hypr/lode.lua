@@ -1,0 +1,236 @@
+-- LoDE session for Hyprland (0.55 or newer, Lua config).
+-- Your own changes belong in ~/.config/lode/user.lua, which is loaded last.
+
+local home   = os.getenv("HOME")
+local shell  = os.getenv("LODE_SHELL") or (home .. "/.local/share/lode/shell")
+local ipc    = "qs -p '" .. shell .. "' ipc call lode "
+local GAP    = 8
+local HIDDEN = "special:lode-minimized"
+
+local function first(...)   -- first installed program from a list
+    for _, name in ipairs({ ... }) do
+        local p = io.popen("command -v " .. name .. " 2>/dev/null")
+        local out = p and p:read("*l")
+        if p then p:close() end
+        if out and out ~= "" then return name end
+    end
+end
+
+lode = {                    -- change these in user.lua if you like
+    terminal = first("kitty", "ghostty", "foot", "alacritty", "konsole", "gnome-terminal") or "xterm",
+    files    = first("nautilus", "dolphin", "thunar", "nemo", "pcmanfm") or "nautilus",
+}
+
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+
+hl.env("XCURSOR_SIZE", "24")
+hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("qs -p '" .. shell .. "'")
+    hl.exec_cmd("command -v hyprpolkitagent >/dev/null && hyprpolkitagent || /usr/lib/hyprpolkitagent/hyprpolkitagent")
+end)
+
+---------------- look ----------------
+hl.config({
+    general = {
+        gaps_in = 4, gaps_out = GAP, border_size = 1,
+        col = { active_border = "rgba(1d1d1fff)", inactive_border = "rgba(86868baa)" },
+        resize_on_border = true, extend_border_grab_area = 12,
+        layout = "dwindle",
+        snap = { enabled = true, window_gap = GAP, monitor_gap = GAP },
+    },
+    decoration = {
+        rounding = 18, rounding_power = 2.4,
+        shadow = { enabled = true, range = 28, render_power = 3, color = "rgba(00000055)" },
+        blur   = { enabled = true, size = 8, passes = 2 },
+    },
+    animations = { enabled = true },
+    cursor = { no_warps = true },   -- never move the mouse by itself
+    misc = {
+        disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0,
+        background_color = "rgb(1d1d1f)", focus_on_activate = true,
+        disable_xdg_env_checks = true,   -- the desktop is called LoDE on purpose, so no warning about it at login
+    },
+    input = {
+        kb_layout = "us",
+        follow_mouse = 2,   -- click a window to focus it, like Windows
+        touchpad = { natural_scroll = true },
+    },
+})
+
+hl.curve("lode",    { type = "bezier", points = { {0.2, 0.85}, {0.25, 1} } })
+hl.curve("lodeOut", { type = "bezier", points = { {0.4, 0},    {0.9, 0.6} } })
+hl.animation({ leaf = "windowsIn",   enabled = true, speed = 3,   bezier = "lode",    style = "popin 88%" })
+hl.animation({ leaf = "windowsOut",  enabled = true, speed = 1.8, bezier = "lodeOut", style = "popin 92%" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 3.2, bezier = "lode" })
+hl.animation({ leaf = "fade",        enabled = true, speed = 2.4, bezier = "lode" })
+hl.animation({ leaf = "workspaces",  enabled = true, speed = 3.5, bezier = "lode",    style = "slide" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5, bezier = "lode", style = "fade" })
+
+hl.layer_rule({ name = "lode-shell", match = { namespace = "lode-.*" }, no_anim = true })
+hl.layer_rule({ name = "lode-blur",  match = { namespace = "lode-(bar|start|toasts)" }, blur = true, ignore_alpha = 0.5 })
+
+---------------- windows float, like on Windows ----------------
+hl.window_rule({ name = "lode-float", match = { class = ".*" }, float = true, center = true })
+hl.window_rule({
+    name = "fix-xwayland-drags", no_focus = true,
+    match = { class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false },
+})
+
+---------------- minimise ----------------
+-- Hyprland has no minimise of its own, so LoDE parks windows on a hidden workspace.
+local parked = {}           -- newest last, so Win+D can bring them back
+
+local function is_parked(w) return w and w.workspace and w.workspace.special end
+
+local function minimize(w)
+    if not w or is_parked(w) then return end
+    parked[#parked + 1] = w.address
+    hl.dispatch(hl.dsp.window.move({ window = w, workspace = HIDDEN, follow = false }))
+end
+
+local function restore(w)
+    if not w then return end
+    for i = #parked, 1, -1 do if parked[i] == w.address then table.remove(parked, i) end end
+    local ws = hl.get_active_workspace()
+    if is_parked(w) and ws then
+        hl.dispatch(hl.dsp.window.move({ window = w, workspace = ws, follow = false }))
+    end
+    hl.dispatch(hl.dsp.focus({ window = w }))
+    hl.dispatch(hl.dsp.window.alter_zorder({ window = w, mode = "top" }))
+end
+
+-- Hyprland 0.57 added an event for an app's own minimise button.
+local major, minor = tostring(hl.version()):match("(%d+)%.(%d+)")
+if tonumber(major or 0) > 0 or tonumber(minor or 0) >= 57 then
+    hl.on("window.minimize", function(w, on) if on then minimize(w) else restore(w) end end)
+end
+
+-- The taskbar calls these through "hyprctl dispatch", which expects a dispatcher back.
+function lode.minimize(address) minimize(hl.get_window("address:" .. address)) return hl.dsp.no_op() end
+function lode.restore(address)  restore(hl.get_window("address:" .. address))  return hl.dsp.no_op() end
+
+local desk = {}             -- windows hidden by Win+D
+local function show_desktop()
+    local ws, n = hl.get_active_workspace(), 0
+    if not ws then return end
+    local now = {}
+    for _, w in pairs(hl.get_windows()) do
+        if w.mapped and not is_parked(w) and w.workspace and w.workspace.id == ws.id then
+            now[#now + 1] = w.address; n = n + 1
+        end
+    end
+    if n > 0 then
+        desk = now
+        for _, a in ipairs(now) do minimize(hl.get_window("address:" .. a)) end
+    else
+        for _, a in ipairs(desk) do
+            local w = hl.get_window("address:" .. a)
+            if w then restore(w) end
+        end
+        desk = {}
+    end
+end
+
+---------------- snapping ----------------
+local function area(m)      -- usable screen space, in logical pixels
+    local w, h = m.width, m.height
+    if m.transform % 2 == 1 then w, h = h, w end
+    local r = m.reserved
+    return m.x + r.left + GAP, m.y + r.top + GAP,
+           w / m.scale - r.left - r.right - 2 * GAP, h / m.scale - r.top - r.bottom - 2 * GAP
+end
+
+local before = {}           -- size and place before a snap
+
+local function snap(side)
+    local w = hl.get_active_window()
+    if not w or not w.monitor then return end
+    if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" })) end
+    if not before[w.address] then before[w.address] = { w.at.x, w.at.y, w.size.x, w.size.y } end
+    local x, y, W, H = area(w.monitor)
+    local half = math.floor((W - GAP) / 2)
+    if side == "right" then x = x + W - half end
+    hl.dispatch(hl.dsp.window.resize({ window = w, x = half, y = math.floor(H) }))
+    hl.dispatch(hl.dsp.window.move({ window = w, x = math.floor(x), y = math.floor(y) }))
+end
+
+local function maximize()
+    local w = hl.get_active_window()
+    if w then hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" })) end
+end
+
+local function down()       -- maximised -> snapped -> normal -> minimised
+    local w = hl.get_active_window()
+    if not w then return end
+    local b = before[w.address]
+    if w.fullscreen ~= 0 then
+        hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" }))
+    elseif b then
+        hl.dispatch(hl.dsp.window.resize({ window = w, x = b[3], y = b[4] }))
+        hl.dispatch(hl.dsp.window.move({ window = w, x = b[1], y = b[2] }))
+        before[w.address] = nil
+    else
+        minimize(w)
+    end
+end
+
+hl.on("window.close", function(w) before[w.address] = nil end)
+
+---------------- keys ----------------
+hl.bind("SUPER + SUPER_L", hl.dsp.exec_cmd(ipc .. "start"), { release = true, description = "Start menu" })
+hl.bind("SUPER + E",      function() hl.exec_cmd(lode.files) end,    { description = "Files" })
+hl.bind("SUPER + Return", function() hl.exec_cmd(lode.terminal) end, { description = "Terminal" })
+hl.bind("SUPER + D",      show_desktop, { description = "Show the desktop" })
+hl.bind("SUPER + L",      hl.dsp.exec_cmd("command -v hyprlock >/dev/null && ls ~/.config/hypr/hyprlock.* >/dev/null 2>&1 && hyprlock"), { description = "Lock" })
+hl.bind("SUPER + left",   function() snap("left") end)
+hl.bind("SUPER + right",  function() snap("right") end)
+hl.bind("SUPER + up",     maximize)
+hl.bind("SUPER + down",   down)
+hl.bind("ALT + F4",       hl.dsp.window.close())
+hl.bind("F11",            hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
+hl.bind("ALT + Tab", function()
+    hl.dispatch(hl.dsp.window.cycle_next())
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
+hl.bind("SUPER + W", hl.dsp.exec_cmd(ipc .. "wallpaper"), { description = "Next wallpaper" })
+hl.bind("CTRL + ALT + Delete", hl.dsp.exec_cmd(ipc .. "start"))
+hl.bind("Print", hl.dsp.exec_cmd([[sh -c 'mkdir -p ~/Pictures && grim ~/Pictures/screenshot-$(date +%Y%m%d-%H%M%S).png']]))
+hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd([[sh -c 'mkdir -p ~/Pictures && grim -g "$(slurp)" - | tee ~/Pictures/screenshot-$(date +%Y%m%d-%H%M%S).png | wl-copy']]))
+-- a way out if the taskbar ever fails to start
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exit(), { description = "Log out" })
+
+for i = 1, 9 do
+    hl.bind("SUPER + " .. i,         hl.dsp.focus({ workspace = i }))
+    hl.bind("SUPER + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+end
+
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(),   { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+local held = { locked = true, repeating = true }
+hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"), held)
+hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), held)
+hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("brightnessctl set 5%+"), held)
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), held)
+hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"), { locked = true })
+hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+
+---------------- keyboard and mouse from the Settings app ----------------
+local system = home .. "/.config/lode/system.lua"
+local function load_system()
+    local f = io.open(system)
+    if f then f:close(); dofile(system) end
+end
+function lode.apply() load_system() return hl.dsp.no_op() end
+function lode.screen(on) return hl.dsp.dpms({ action = on and "on" or "off" }) end   -- for turning the screen off when idle   -- Settings calls this to apply changes right away
+load_system()
+
+---------------- your own settings ----------------
+local user = home .. "/.config/lode/user.lua"
+local f = io.open(user)
+if f then f:close(); dofile(user) end

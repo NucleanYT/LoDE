@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+GenericName=LoDE Settings
+Comment=Wallpaper, Start, sound, keyboard and mouse
+Icon=preferences-system
+Exec=qs -n -p @SHELL@/Settings.qml
+StartupWMClass=lode-settings
+Categories=Settings;System;
+Keywords=settings;wallpaper;keyboard;mouse;sound;volume;layout;
+OnlyShowIn=LoDE;

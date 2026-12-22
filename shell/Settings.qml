@@ -1,0 +1,124 @@
+//@ pragma UseQApplication
+//@ pragma AppId lode-settings
+// LoDE Settings: its own window. Each page is its own file, so one page that can't load never breaks the others.
+import Quickshell
+import QtQuick
+import QtQuick.Layouts
+
+ShellRoot {
+    id: app
+    // LODE_SETTINGS_PAGE=PageTime opens Settings on that page
+    property int page: Math.max(0, pages.findIndex(p => p[0] === (Quickshell.env("LODE_SETTINGS_PAGE") ?? "")))
+    // file, name, icon, words to find it by
+    readonly property var pages: [
+        ["PageWifi", "Wi-Fi", "network-wireless", "wifi wireless internet network password connect"],
+        ["PageBluetooth", "Bluetooth", "bluetooth", "bluetooth headphones earbuds pair speaker controller"],
+        ["PageDisplay", "Display", "video-display", "screen monitor resolution refresh rate hz scale size night light brightness arrange"],
+        ["PageSound", "Sound", "audio-volume-high", "volume speakers headphones microphone mic input output mute apps mixer"],
+        ["PagePersonalize", "Personalize", "preferences-desktop-wallpaper", "wallpaper background dark mode theme corners round gaps blur animations shadows"],
+        ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar pinned pin clock seconds date battery percentage app names size"],
+        ["PageNotifications", "Notifications", "preferences-desktop-notification", "notifications do not disturb popups alerts"],
+        ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
+        ["PageKeyboard", "Keyboard and mouse", "input-keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
+        ["PageApps", "Apps", "applications-other", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
+        ["PageTime", "Date and time", "preferences-system-time", "date time timezone time zone clock 24-hour 12-hour automatic"],
+        ["PageUpdates", "Updates", "system-software-update", "updates update upgrade pacman yay aur packages new version lode github"],
+        ["PageAbout", "About", "help-about", "about version computer name processor cpu memory ram graphics gpu disk system"]
+    ]
+    readonly property var found: {
+        const w = search.text.toLowerCase().split(/\s+/).filter(x => x)
+        const hits = pages.map((p, i) => i).filter(i => w.every(x => (pages[i][1] + " " + pages[i][3]).toLowerCase().includes(x)))
+        // pages whose name matches come first
+        const named = i => w.every(x => pages[i][1].toLowerCase().includes(x)) ? 0 : 1
+        return hits.sort((a, b) => named(a) - named(b) || a - b)
+    }
+    function go(i: int): void { page = i; scroll.contentY = 0 }
+
+    Connections { target: Quickshell; function onLastWindowClosed() { Qt.quit() } }
+
+    FloatingWindow {
+        id: win
+        title: "Settings"
+        // fits on small or scaled screens too
+        readonly property var scr: Quickshell.screens[0]
+        implicitWidth: Math.min(980, (scr?.width ?? 1280) - 60); implicitHeight: Math.min(700, (scr?.height ?? 800) - 90)
+        minimumSize: Qt.size(640, 420)
+        color: "#f5f5f7"
+
+        // ---------- side list ----------
+        Rectangle {
+            id: side
+            width: 260; height: parent.height; color: "#ececf0"
+            ColumnLayout {
+                anchors { fill: parent; margins: 14; topMargin: 20 }
+                spacing: 3
+                RowLayout {
+                    Layout.leftMargin: 8; Layout.bottomMargin: 12; spacing: 10
+                    Image { sourceSize: Qt.size(60, 60); source: Theme.asset("logo-dark.svg"); Layout.preferredWidth: 30; Layout.preferredHeight: 30 }
+                    Label { text: "Settings"; font.pixelSize: 18; font.weight: Font.Bold }
+                }
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: 38; Layout.bottomMargin: 8
+                    radius: 19; color: "white"; border { width: search.activeFocus ? 2 : 1; color: search.activeFocus ? Theme.ink : "#d8d8dd" }
+                    Image { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; sourceSize: Qt.size(30, 30); source: Theme.asset("search.svg") }
+                    TextInput {
+                        id: search
+                        anchors { fill: parent; leftMargin: 36; rightMargin: 12 }
+                        verticalAlignment: TextInput.AlignVCenter; clip: true
+                        font { family: Theme.font; pixelSize: 14 }
+                        color: Theme.ink; selectionColor: Theme.ink; selectedTextColor: "white"
+                        onAccepted: if (app.found.length) app.go(app.found[0])
+                        Keys.onEscapePressed: text = ""
+                        Label { visible: !search.text; anchors.fill: parent; text: "Find a setting"; color: Theme.muted; font.pixelSize: 14 }
+                    }
+                }
+                Flickable {
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                    contentHeight: list.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+                    ColumnLayout {
+                        id: list
+                        width: parent.width; spacing: 3
+                        Repeater {
+                            model: app.found
+                            Rectangle {
+                                id: item
+                                required property int modelData
+                                readonly property bool on: app.page === modelData
+                                Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 12
+                                color: on ? "white" : m.containsMouse ? "#dfdfe4" : "transparent"
+                                border { width: on ? 1 : 0; color: "#dcdce1" }
+                                Behavior on color { ColorAnimation { duration: Theme.fast } }
+                                AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; icon: app.pages[item.modelData][2]; name: app.pages[item.modelData][1] }
+                                Label { x: 44; anchors.verticalCenter: parent.verticalCenter; text: app.pages[item.modelData][1]; font.weight: item.on ? Font.DemiBold : Font.Normal }
+                                MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: app.go(item.modelData) }
+                            }
+                        }
+                        Label { visible: !app.found.length; Layout.leftMargin: 12; Layout.topMargin: 6; text: "No settings match"; color: Theme.muted }
+                    }
+                }
+            }
+        }
+
+        // ---------- the page ----------
+        Flickable {
+            id: scroll
+            anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
+            contentHeight: pageLoader.implicitHeight + 70
+            clip: true; boundsBehavior: Flickable.StopAtBounds
+            Loader {
+                id: pageLoader
+                x: 36; y: 30; width: Math.min(680, scroll.width - 72)
+                source: app.pages[app.page][0] + ".qml"
+                asynchronous: false
+                onLoaded: fadeIn.restart()
+                NumberAnimation { id: fadeIn; target: pageLoader; property: "opacity"; from: 0; to: 1; duration: Theme.slow; easing.type: Easing.OutCubic }
+            }
+            ColumnLayout {
+                visible: pageLoader.status === Loader.Error
+                x: 36; y: 30; width: Math.min(680, scroll.width - 72); spacing: 10
+                SetTitle { text: app.pages[app.page][1] }
+                SetNote { text: "This page could not load. It may need a newer version of Quickshell: update with  sudo pacman -Syu" }
+            }
+        }
+    }
+}

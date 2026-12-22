@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=LoDE
+Comment=Lona Desktop Environment
+Exec=/usr/local/bin/lode-session
+Type=Application
+DesktopNames=LoDE;Hyprland
