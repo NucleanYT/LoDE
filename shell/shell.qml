@@ -36,13 +36,23 @@ ShellRoot {
         Bar { required property var modelData; screen: modelData }
     }
     StartMenu {}
+    QuickSettings {}
     Toasts {}
     Services {}
 
     IpcHandler {
         target: "lode"
         function start(): void { Desk.startOpen = !Desk.startOpen }
-        function close(): void { Desk.startOpen = false }
+        function close(): void { Desk.startOpen = false; Desk.quickOpen = false }
+        function quick(): void { Desk.quickOpen = !Desk.quickOpen }
         function wallpaper(): void { Desk.nextWallpaper() }
+        // Win + T: tiling on or off, saved and applied through system.lua
+        function tiling(): void {
+            Desk.prefs.tiling = !Desk.prefs.tiling
+            SetHub.applySystem()
+            Quickshell.execDetached(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications", "--object-path", "/org/freedesktop/Notifications",
+                "--method", "org.freedesktop.Notifications.Notify", "LoDE", "uint32 0", "view-grid", Desk.prefs.tiling ? "Tiling on" : "Tiling off",
+                Desk.prefs.tiling ? "Windows now share the screen side by side. Win + T to switch back." : "Windows float again, like on Windows.", "@as []", "@a{sv} {}", "int32 3000"])
+        }
     }
 }

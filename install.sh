@@ -8,7 +8,7 @@ die() { printf '\nLoDE: %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || die "run this as your normal user, not with sudo. It asks for your password when needed."
 command -v pacman >/dev/null || die "this installer is for Arch-based systems such as EndeavourOS."
 
-PKGS=(hyprland quickshell qt6-wayland qt6-svg inter-font papirus-icon-theme grim slurp wl-clipboard hypridle hyprsunset xdg-utils pacman-contrib
+PKGS=(hyprland quickshell qt6-wayland qt6-svg inter-font papirus-icon-theme grim slurp wl-clipboard hypridle hyprsunset xdg-utils pacman-contrib gcc
       brightnessctl playerctl pipewire wireplumber hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
 
 say "1/4  Installing packages (already installed ones are skipped)"
@@ -29,8 +29,11 @@ say "2/4  Copying LoDE to ~/.local/share/lode"
 DEST="${XDG_DATA_HOME:-$HOME/.local/share}/lode"
 CONF="${XDG_CONFIG_HOME:-$HOME/.config}/lode"
 mkdir -p "$DEST" "$CONF"
-rm -rf "$DEST/shell" "$DEST/hypr"
-cp -r shell hypr "$DEST/"
+rm -rf "$DEST/shell" "$DEST/hypr" "$DEST/tools"
+cp -r shell hypr plugin tools "$DEST/"
+# LoDE's own mouse pointer, Lona
+ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+mkdir -p "$ICONS"; rm -rf "$ICONS/Lona"; cp -a cursors/Lona "$ICONS/Lona"
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$APPS"
 sed "s|@SHELL@|$DEST/shell|" apps/lode-settings.desktop > "$APPS/lode-settings.desktop"

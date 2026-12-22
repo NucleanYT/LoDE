@@ -11,7 +11,7 @@ Scope {
     Process {
         running: true
         command: ["sh", "-c", "m=\"${XDG_RUNTIME_DIR:-/tmp}/lode-started\"; [ -e \"$m\" ] && exit 1; touch \"$m\""]
-        onExited: code => { if (code === 0) startApps.start() }
+        onExited: code => { if (code === 0) { startApps.start(); pointer.start() } }
     }
     Timer {
         id: startApps
@@ -30,6 +30,14 @@ Scope {
     Process {
         running: svc.p.darkApps !== ""
         command: ["sh", "-c", Desk.darkScript(svc.p.darkApps === "on")]
+    }
+
+    // ---------- the mouse pointer for GTK apps and the rest, once per login (Hyprland's own comes from system.lua).
+    // Only once: Settings switches it itself, and doing it again here when the settings file changes would undo that.
+    Timer {
+        id: pointer
+        interval: 2000      // the settings file is read by then
+        onTriggered: if (svc.p.cursorTheme) Quickshell.execDetached(["sh", Quickshell.shellDir + "/../tools/lode-cursor.sh", "apply", svc.p.cursorTheme, String(svc.p.cursorSize)])
     }
 
     // ---------- night light (hyprsunset)

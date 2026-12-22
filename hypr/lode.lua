@@ -23,7 +23,11 @@ lode = {                    -- change these in user.lua if you like
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
 
+-- LoDE's own pointer, Lona (Settings → Mouse pointer can change it; that goes in system.lua, read later)
+hl.env("XCURSOR_THEME", "Lona")
 hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_THEME", "Lona")
+hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 
@@ -148,6 +152,10 @@ local before = {}           -- size and place before a snap
 local function snap(side)
     local w = hl.get_active_window()
     if not w or not w.monitor then return end
+    if not w.floating then                        -- tiled: swap places with the window on that side
+        hl.dispatch(hl.dsp.window.move({ window = w, direction = side }))
+        return
+    end
     if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" })) end
     if not before[w.address] then before[w.address] = { w.at.x, w.at.y, w.size.x, w.size.y } end
     local x, y, W, H = area(w.monitor)
@@ -190,6 +198,9 @@ hl.bind("SUPER + right",  function() snap("right") end)
 hl.bind("SUPER + up",     maximize)
 hl.bind("SUPER + down",   down)
 hl.bind("ALT + F4",       hl.dsp.window.close())
+hl.bind("SUPER + A",      hl.dsp.exec_cmd(ipc .. "quick"), { description = "Quick settings" })
+hl.bind("SUPER + T",      hl.dsp.exec_cmd(ipc .. "tiling"), { description = "Tiling on or off" })
+hl.bind("SUPER + V",      hl.dsp.window.float({ action = "toggle" }), { description = "Float or tile this window" })
 hl.bind("F11",            hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
 hl.bind("ALT + Tab", function()
     hl.dispatch(hl.dsp.window.cycle_next())
@@ -219,6 +230,27 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"), held)
 hl.bind("XF86AudioPlay",         hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
 hl.bind("XF86AudioNext",         hl.dsp.exec_cmd("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev",         hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+
+---------------- tiling ----------------
+-- Off: every window floats, like on Windows. On: windows share the screen side by side.
+-- Win + T switches; the Settings app saves the choice in system.lua, which calls lode.set_tiling.
+lode.tiling = false
+lode.app_minimize = true      -- the plugin that makes the minimise button inside apps work (see plugin/)
+local started = false
+hl.on("hyprland.start", function()
+    started = true
+    if lode.app_minimize then hl.exec_cmd("sh '" .. shell .. "/../plugin/lode-plugin.sh'") end
+end)
+function lode.set_tiling(on)
+    lode.tiling = on and true or false
+    hl.window_rule({ name = "lode-float", enabled = not lode.tiling, match = { class = ".*" }, float = true, center = true })
+    if not started then return end
+    for _, w in pairs(hl.get_windows()) do      -- windows already open follow too
+        if w.mapped and not is_parked(w) and w.floating == lode.tiling then
+            hl.dispatch(hl.dsp.window.float({ window = w, action = lode.tiling and "unset" or "set" }))
+        end
+    end
+end
 
 ---------------- keyboard and mouse from the Settings app ----------------
 local system = home .. "/.config/lode/system.lua"

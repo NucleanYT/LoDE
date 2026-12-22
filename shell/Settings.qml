@@ -20,6 +20,7 @@ ShellRoot {
         ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar pinned pin clock seconds date battery percentage app names size"],
         ["PageNotifications", "Notifications", "preferences-desktop-notification", "notifications do not disturb popups alerts"],
         ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
+        ["PagePointer", "Mouse pointer", "input-mouse", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
         ["PageKeyboard", "Keyboard and mouse", "input-keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
         ["PageApps", "Apps", "applications-other", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
         ["PageTime", "Date and time", "preferences-system-time", "date time timezone time zone clock 24-hour 12-hour automatic"],

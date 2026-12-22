@@ -61,7 +61,7 @@ ColumnLayout {
         heading: "Keyboard shortcuts"
         Repeater {
             model: [["Win", "Start"], ["Win + E", "Files"], ["Win + Enter", "Terminal"], ["Win + D", "Show the desktop"],
-                ["Win + Left / Right", "Snap a window to half the screen"], ["Win + Up / Down", "Maximise, restore, minimise"],
+                ["Win + Left / Right", "Snap a window to half the screen, or swap tiled windows"], ["Win + T", "Tiling on or off"], ["Win + V", "Float or tile this window"], ["Win + Up / Down", "Maximise, restore, minimise"],
                 ["Alt + Tab", "Next window"], ["Alt + F4", "Close a window"], ["Win + drag", "Move a window from anywhere"],
                 ["Win + W", "Next wallpaper"], ["Win + Shift + S", "Screenshot of an area"], ["Print Screen", "Screenshot of the screen"],
                 ["Win + 1 to 9", "Workspaces"], ["Win + Shift + Q", "Log out"]]

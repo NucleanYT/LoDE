@@ -24,7 +24,7 @@ ColumnLayout {
             hint: "Send a notification to see how it looks"
             SetButton {
                 text: "Send a test"
-                onClicked: SetHub.sh("gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify Settings 0 preferences-system 'This is a notification' 'They show up in the corner like this.' '[]' '{}' 5000")
+                onClicked: SetHub.sh("gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications --method org.freedesktop.Notifications.Notify Settings 'uint32 0' preferences-system 'This is a notification' 'They show up in the corner like this.' '@as []' '@a{sv} {}' 'int32 5000'")
             }
         }
     }

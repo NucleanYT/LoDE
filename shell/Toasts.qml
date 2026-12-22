@@ -1,3 +1,5 @@
+// Notifications in the corner above the clock. They slide in from the right, and when their time is up,
+// you click them or the app takes them back, they slide out and fade, and the ones below close the gap.
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Services.Notifications
@@ -9,65 +11,154 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     anchors { right: true; bottom: true }
     margins { right: 8; bottom: 8 }
-    implicitWidth: 360
-    implicitHeight: Math.max(1, col.implicitHeight)
+    implicitWidth: 380
+    implicitHeight: Math.max(1, col.height)
     exclusiveZone: 0
     color: "transparent"
-    visible: server.trackedNotifications.values.length > 0
+    visible: rows.count > 0 && !Desk.quickOpen     // quick settings covers this corner
+
+    // What is on screen. Each row keeps its own copy of the text, so a notification can still fade out
+    // after the app has taken it back and the notification itself is gone.
+    ListModel { id: rows }
+    property var live: ({})                 // row key -> the notification, while it is still open
+    property int nextKey: 1
+
+    function find(key: int): int {
+        for (let i = 0; i < rows.count; i++) if (rows.get(i).key === key) return i
+        return -1
+    }
+    function copy(key: int): void {
+        const i = find(key), n = live[key]
+        if (i < 0 || !n) return
+        rows.set(i, { summary: n.summary, body: n.body, appName: n.appName,
+                      icon: n.image || n.appIcon || (Desk.entryFor(n.desktopEntry || n.appName)?.icon ?? "") })
+    }
+    // the notification is closed (time up, clicked, or taken back by the app): slide its row out
+    function leave(key: int): void {
+        delete live[key]
+        const i = find(key)
+        if (i >= 0) rows.setProperty(i, "leaving", true)
+    }
 
     NotificationServer {
         id: server
         bodySupported: true
         actionsSupported: true
         imageSupported: true
-        // in Do not disturb only urgent ones show
-        onNotification: n => n.tracked = !Desk.prefs.doNotDisturb || n.urgency === NotificationUrgency.Critical
+        onNotification: n => {
+            // in Do not disturb only urgent ones show
+            if (Desk.prefs.doNotDisturb && n.urgency !== NotificationUrgency.Critical) return
+            n.tracked = true
+            const key = root.nextKey++
+            root.live[key] = n
+            rows.append({ key: key, summary: "", body: "", appName: "", icon: "", leaving: false,
+                          critical: n.urgency === NotificationUrgency.Critical,
+                          ms: n.expireTimeout > 0 ? n.expireTimeout : Desk.prefs.notifySeconds * 1000 })   // apps give milliseconds
+            root.copy(key)
+            // an app can update a notification it already sent
+            for (const s of ["summaryChanged", "bodyChanged", "imageChanged", "appIconChanged"]) n[s].connect(() => root.copy(key))
+            n.closed.connect(() => root.leave(key))
+        }
     }
 
     Column {
         id: col
         width: parent.width
-        spacing: 8
         Repeater {
-            model: server.trackedNotifications
-            Rectangle {
-                id: toast
-                required property var modelData
-                property bool born: false
-                Component.onCompleted: born = true
+            model: rows
+            Item {
+                id: slot
+                required property int index
+                required property int key
+                required property string summary
+                required property string body
+                required property string appName
+                required property string icon
+                required property bool leaving
+                required property bool critical
+                required property int ms
+                readonly property var note: root.live[key] ?? null
                 width: col.width
-                height: Math.max(64, body.implicitHeight + 28)
-                radius: 20
-                color: Theme.glass
-                border { width: 1; color: "#30000000" }
-                opacity: born ? 1 : 0
-                transform: Translate { x: toast.born ? 0 : 40; Behavior on x { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } } }
-                Behavior on opacity { NumberAnimation { duration: Theme.slow } }
-                Timer {
-                    running: toast.modelData.urgency !== NotificationUrgency.Critical && !hover.containsMouse
-                    interval: toast.modelData.expireTimeout > 0 ? toast.modelData.expireTimeout : Desk.prefs.notifySeconds * 1000   // apps give milliseconds
-                    onTriggered: toast.modelData.expire()
+                // the slot keeps the toast's height plus the gap, and folds to nothing as the toast leaves
+                property real fold: 1
+                height: (card.height + 8) * fold
+                clip: leaving
+
+                property real come: 0
+                Component.onCompleted: come = 1
+                Behavior on come { NumberAnimation { duration: 320; easing.type: Easing.OutQuint } }
+
+                onLeavingChanged: if (leaving) out.start()
+                SequentialAnimation {
+                    id: out
+                    ParallelAnimation {
+                        NumberAnimation { target: card; property: "x"; to: 60; duration: 220; easing.type: Easing.InCubic }
+                        NumberAnimation { target: card; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InCubic }
+                    }
+                    NumberAnimation { target: slot; property: "fold"; to: 0; duration: 200; easing.type: Easing.InOutCubic }
+                    ScriptAction { script: { const i = root.find(slot.key); if (i >= 0) rows.remove(i) } }
                 }
-                MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; onClicked: toast.modelData.dismiss() }
-                AppIcon { id: ico; x: 16; y: 16; width: 32; height: 32; icon: toast.modelData.image || toast.modelData.appIcon || (Desk.entryFor(toast.modelData.desktopEntry || toast.modelData.appName)?.icon ?? ""); name: toast.modelData.appName || "!" }
-                Column {
-                    id: body
-                    anchors { left: ico.right; leftMargin: 12; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                    spacing: 3
-                    Label { width: parent.width; text: toast.modelData.summary; font.weight: Font.DemiBold; font.pixelSize: 15 }
-                    Label { width: parent.width; visible: text !== ""; text: toast.modelData.body; color: Theme.muted; wrapMode: Text.Wrap; maximumLineCount: 4 }
-                    Row {
-                        spacing: 6; topPadding: 6
-                        visible: toast.modelData.actions.length > 0
-                        Repeater {
-                            model: toast.modelData.actions
-                            Tile {
-                                required property var modelData
-                                width: lab.implicitWidth + 26; height: 32; radius: 16; color: mouse.containsMouse ? "#3a3a3d" : Theme.ink
-                                onClicked: modelData.invoke()
-                                Label { id: lab; anchors.centerIn: parent; text: parent.parent.modelData.text; color: "white" }
+
+                Timer {
+                    running: !slot.critical && !slot.leaving && !hover.containsMouse
+                    interval: slot.ms
+                    onTriggered: slot.note ? slot.note.expire() : root.leave(slot.key)
+                }
+
+                Rectangle {
+                    id: card
+                    y: 0
+                    x: (1 - slot.come) * 48
+                    opacity: slot.come
+                    width: slot.width
+                    height: Math.max(72, body.implicitHeight + 30)
+                    radius: 20
+                    color: Theme.glass
+                    border { width: 1; color: "#30000000" }
+
+                    MouseArea {
+                        id: hover
+                        anchors.fill: parent; hoverEnabled: true; enabled: !slot.leaving
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            const n = slot.note
+                            const open = n?.actions.find(a => a.identifier === "default")
+                            if (open) open.invoke()
+                            if (n) n.dismiss(); else root.leave(slot.key)
+                        }
+                    }
+                    AppIcon { id: ico; x: 16; y: 18; width: 32; height: 32; icon: slot.icon; name: slot.appName || "!" }
+                    Column {
+                        id: body
+                        anchors { left: ico.right; leftMargin: 12; right: parent.right; rightMargin: 40; verticalCenter: parent.verticalCenter }
+                        spacing: 3
+                        Label { width: parent.width; visible: text !== ""; text: slot.appName; color: Theme.muted; font.pixelSize: 12 }
+                        Label { width: parent.width; text: slot.summary; font.weight: Font.DemiBold; font.pixelSize: 15 }
+                        Label { width: parent.width; visible: text !== ""; text: slot.body; color: Theme.muted; wrapMode: Text.Wrap; maximumLineCount: 4; textFormat: Text.PlainText }
+                        Row {
+                            spacing: 6; topPadding: 6
+                            readonly property var acts: (slot.note?.actions ?? []).filter(a => a.identifier !== "default")
+                            visible: acts.length > 0
+                            Repeater {
+                                model: parent.acts
+                                Tile {
+                                    id: act
+                                    required property var modelData
+                                    width: lab.implicitWidth + 26; height: 32; radius: 16; color: mouse.containsMouse ? "#3a3a3d" : Theme.ink
+                                    onClicked: { modelData.invoke(); slot.note?.dismiss() }
+                                    Label { id: lab; anchors.centerIn: parent; text: act.modelData.text; color: "white" }
+                                }
                             }
                         }
+                    }
+                    // close button, shown under the mouse
+                    Tile {
+                        anchors { right: parent.right; top: parent.top; margins: 10 }
+                        width: 26; height: 26; radius: 13
+                        opacity: hover.containsMouse || mouse.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                        onClicked: slot.note ? slot.note.dismiss() : root.leave(slot.key)
+                        Label { anchors.centerIn: parent; text: "✕"; font.pixelSize: 12; color: Theme.muted }
                     }
                 }
             }

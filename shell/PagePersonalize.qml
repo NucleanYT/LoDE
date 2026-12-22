@@ -9,11 +9,22 @@ ColumnLayout {
     // what apps really use now, read back after every change
     property bool dark: false
     property bool busy: false
-    Component.onCompleted: SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => pg.dark = o.includes("dark"))
+    Component.onCompleted: { SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => pg.dark = o.includes("dark")); readPlugin() }
     function setDark(v: bool): void {
         busy = true; dark = v
         p.darkApps = v ? "on" : "off"
         SetHub.sh(Desk.darkScript(v), o => { pg.dark = o.includes("dark"); pg.busy = false })
+    }
+    // the minimise plugin's state, written by plugin/lode-plugin.sh
+    property string plugin: ""
+    readonly property string state: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/lode/minimize-plugin"
+    function readPlugin(): void { SetHub.sh("cat " + SetHub.quote(state) + " 2>/dev/null", o => pg.plugin = o.trim()) }
+    Timer { running: pg.plugin === "building"; interval: 1500; repeat: true; onTriggered: pg.readPlugin() }
+    function setPlugin(v: bool): void {
+        p.appMinimize = v
+        SetHub.applySystem()
+        pg.plugin = v ? "building" : "off"
+        SetHub.sh("sh " + SetHub.quote(Quickshell.shellDir + "/../plugin/lode-plugin.sh") + (v ? " on" : " off"), () => pg.readPlugin())
     }
     // the file picker lives in its own file, so this page still opens if Qt's dialog module is missing
     Loader { id: picker; active: false; source: "WallpaperPicker.qml"; onLoaded: item.open() }
@@ -57,6 +68,11 @@ ColumnLayout {
     SetGroup {
         heading: "Windows"
         SetRow {
+            text: "Arrange windows"
+            hint: pg.p.tiling ? "Side by side, filling the screen. Win + V lets one window float." : "Each window floats where you put it, like on Windows. Win + T switches."
+            SetChoice { options: [[false, "Floating"], [true, "Tiling"]]; value: pg.p.tiling; onPicked: v => { pg.p.tiling = v; SetHub.applySystem() } }
+        }
+        SetRow {
             text: "Rounded corners"
             hint: pg.p.rounding === 0 ? "Square" : pg.p.rounding + " px"
             SetSlider { from: 0; to: 28; value: pg.p.rounding; onMoved: v => pg.p.rounding = Math.round(v); onDone: SetHub.applySystem() }
@@ -65,6 +81,20 @@ ColumnLayout {
             text: "Space between windows"
             hint: pg.p.gaps === 0 ? "None" : pg.p.gaps + " px"
             SetSlider { from: 0; to: 32; value: pg.p.gaps; onMoved: v => pg.p.gaps = Math.round(v / 2) * 2; onDone: SetHub.applySystem() }
+        }
+        SetRow {
+            text: "Minimise button inside apps"
+            hint: ({
+                on: "Works through a small Hyprland plugin LoDE builds for you",
+                off: "Off. The – button inside apps does nothing.",
+                building: "Building the plugin for your Hyprland…",
+                "too-old": "Needs Hyprland 0.57 or newer",
+                "cant-build": "Needs a compiler to build the plugin: sudo pacman -S gcc",
+                "build-failed": "Couldn't build it for this Hyprland. Details in ~/.local/state/lode/plugin-build.log",
+                "load-failed": "Hyprland refused to load it. Details in ~/.local/state/lode/plugin-load.log",
+                "off-after-crash": "Turned off because Hyprland crashed while it was on. Turn on to try again."
+            })[pg.plugin] ?? "Starts with your next login"
+            SetToggle { on: pg.p.appMinimize && pg.plugin !== "off-after-crash"; onFlipped: v => pg.setPlugin(v) }
         }
         SetRow {
             text: "Animations"

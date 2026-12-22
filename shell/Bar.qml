@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
@@ -111,33 +112,46 @@ PanelWindow {
                 }
             }
 
+            // Wi-Fi, sound and battery in one button; it opens quick settings. Scroll on it to change the volume.
             Tile {
-                id: vol
+                id: quick
                 readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
-                visible: audio !== null
-                Layout.preferredWidth: volRow.implicitWidth + 18; Layout.preferredHeight: 38
-                onClicked: if (audio) audio.muted = !audio.muted
-                mouse.onWheel: w => { if (audio) audio.volume = Math.max(0, Math.min(1, audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))) }
+                readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+                readonly property var bat: UPower.displayDevice
+                Layout.preferredWidth: quickRow.implicitWidth + 22; Layout.preferredHeight: 38
+                on: Desk.quickOpen
+                onClicked: Desk.quickOpen = !Desk.quickOpen
+                mouse.onWheel: w => { if (audio) { audio.volume = Math.max(0, Math.min(1, audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))); audio.muted = false } }
                 PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
                 Row {
-                    id: volRow
-                    anchors.centerIn: parent; spacing: 6
-                    Image { width: 19; height: 19; sourceSize: Qt.size(38, 38); source: Theme.asset(vol.audio?.muted ? "mute.svg" : "volume.svg") }
-                    Label { text: Math.round((vol.audio?.volume ?? 0) * 100) + "%"; height: 19 }
+                    id: quickRow
+                    anchors.centerIn: parent; spacing: 10
+                    Image {
+                        visible: quick.wifi !== null; anchors.verticalCenter: parent.verticalCenter
+                        width: 18; height: 18; sourceSize: Qt.size(36, 36)
+                        source: Theme.asset(Networking.wifiEnabled ? "wifi.svg" : "wifi-off.svg")
+                        opacity: Networking.wifiEnabled && !quick.wifi?.networks.values.some(n => n.connected) ? 0.45 : 1
+                    }
+                    Image {
+                        visible: quick.audio !== null; anchors.verticalCenter: parent.verticalCenter
+                        width: 19; height: 19; sourceSize: Qt.size(38, 38); source: Theme.asset(quick.audio?.muted ? "mute.svg" : "volume.svg")
+                    }
+                    Row {
+                        visible: quick.bat?.ready && quick.bat.isLaptopBattery
+                        anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 24; height: 13; radius: 4.5; color: "transparent"; border { width: 1.5; color: Theme.ink }
+                            Rectangle { x: 3; y: 3; height: 7; radius: 2; width: Math.max(3, 18 * (quick.bat?.percentage ?? 0)); color: Theme.ink }
+                        }
+                        Label { visible: Desk.prefs.batteryPercent; anchors.verticalCenter: parent.verticalCenter; text: Math.round((quick.bat?.percentage ?? 0) * 100) + "%" }
+                    }
+                    // nothing to show (a desktop without Wi-Fi or sound yet): still a way in
+                    Image {
+                        visible: quick.wifi === null && quick.audio === null && !(quick.bat?.ready && quick.bat.isLaptopBattery)
+                        anchors.verticalCenter: parent.verticalCenter; width: 18; height: 18; sourceSize: Qt.size(36, 36); source: Theme.asset("settings.svg")
+                    }
                 }
-            }
-
-            Row {
-                id: power
-                readonly property var bat: UPower.displayDevice
-                visible: bat?.ready && bat.isLaptopBattery
-                Layout.leftMargin: 6; Layout.rightMargin: 6; spacing: 7
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 26; height: 14; radius: 5; color: "transparent"; border { width: 1.5; color: Theme.ink }
-                    Rectangle { x: 3; y: 3; height: 8; radius: 2.5; width: Math.max(3, 20 * (power.bat?.percentage ?? 0)); color: Theme.ink }
-                }
-                Label { visible: Desk.prefs.batteryPercent; anchors.verticalCenter: parent.verticalCenter; text: Math.round((power.bat?.percentage ?? 0) * 100) + "%" }
             }
 
             Column {

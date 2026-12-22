@@ -1,0 +1,223 @@
+// Quick settings, like on Windows: click the Wi-Fi, sound and battery icons next to the clock (or press Win + A).
+// Buttons for the things you switch often, sliders for brightness and sound, and a way into Settings.
+// Right-click a button (or click its arrow) to open its page in Settings.
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
+import QtQuick
+import QtQuick.Layouts
+
+PanelWindow {
+    id: root
+    readonly property bool open: Desk.quickOpen
+    readonly property var p: Desk.prefs
+    WlrLayershell.namespace: "lode-quick"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    exclusionMode: ExclusionMode.Ignore
+    anchors { left: true; right: true; top: true; bottom: true }
+    color: "transparent"
+    property bool leaving: false
+    Timer { id: leave; interval: 230; onTriggered: root.leaving = false }
+    visible: open || leaving
+    onOpenChanged: if (!open) { leaving = true; leave.restart() } else { readBack(); card.forceActiveFocus() }
+
+    // ---------- what is switched on
+    readonly property var wifiDev: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var wifiNow: wifiDev ? wifiDev.networks.values.find(n => n.connected) ?? null : null
+    readonly property var ad: Bluetooth.defaultAdapter
+    readonly property var btOn: ad ? [...ad.devices.values].filter(d => d.connected) : []
+    readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
+    readonly property var bat: UPower.displayDevice
+    PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
+
+    // dark mode and brightness are read from the system each time the panel opens
+    property bool dark: false
+    property int bright: -1
+    function readBack(): void {
+        SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => root.dark = o.includes("dark"))
+        SetHub.sh("brightnessctl -c backlight -m", (o, c) => root.bright = c === 0 && o.trim() ? parseInt(o.split(",")[3]) : -1)
+    }
+    function setDark(v: bool): void {
+        dark = v
+        p.darkApps = v ? "on" : "off"; Desk.save()
+        SetHub.sh(Desk.darkScript(v), o => root.dark = o.includes("dark"))
+    }
+    function page(name: string): void { Desk.quickOpen = false; Desk.openSettings(name) }
+
+    // A button in the grid. Wide buttons with a page get an arrow on the right, like on Windows.
+    component Quick: Item {
+        id: q
+        property string label
+        property string hint: ""
+        property string icon
+        property bool on
+        property bool usable: true
+        property string more: ""        // a Settings page
+        signal flipped
+        Layout.fillWidth: true; Layout.preferredHeight: 98
+        opacity: usable ? 1 : 0.45
+        Rectangle {
+            id: pill
+            width: parent.width; height: 52; radius: 16
+            color: q.on ? (main.containsMouse || side.containsMouse ? "#3a3a3d" : Theme.ink) : main.containsMouse || side.containsMouse ? Theme.hover : "#e4e4e9"
+            border { width: q.on ? 0 : 1; color: "#18000000" }
+            scale: main.pressed ? 0.96 : 1
+            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            Behavior on scale { NumberAnimation { duration: Theme.fast } }
+            Image {
+                anchors { verticalCenter: parent.verticalCenter; horizontalCenter: parent.horizontalCenter; horizontalCenterOffset: q.more ? -13 : 0 }
+                width: 22; height: 22; sourceSize: Qt.size(44, 44)
+                source: Theme.asset(q.icon + (q.on ? "-light.svg" : ".svg"))
+            }
+            Rectangle { visible: q.more !== ""; x: parent.width - 34; y: 12; width: 1; height: 28; color: q.on ? "#40ffffff" : "#26000000" }
+            Image {
+                visible: q.more !== ""; x: parent.width - 27; anchors.verticalCenter: parent.verticalCenter
+                width: 16; height: 16; sourceSize: Qt.size(32, 32); source: Theme.asset("chevron" + (q.on ? "-light.svg" : ".svg"))
+            }
+            MouseArea {
+                id: main
+                anchors { fill: parent; rightMargin: q.more ? 34 : 0 }
+                hoverEnabled: true; enabled: q.usable; cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: e => e.button === Qt.RightButton && q.more ? root.page(q.more) : q.flipped()
+            }
+            MouseArea {
+                id: side
+                visible: q.more !== ""
+                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
+                width: 34; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                onClicked: root.page(q.more)
+            }
+        }
+        Label { anchors { top: pill.bottom; topMargin: 7; left: parent.left; right: parent.right } horizontalAlignment: Text.AlignHCenter; text: q.label; font.pixelSize: 13 }
+        Label { anchors { top: pill.bottom; topMargin: 25; left: parent.left; right: parent.right } horizontalAlignment: Text.AlignHCenter; text: q.hint; color: Theme.muted; font.pixelSize: 11 }
+    }
+
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onClicked: Desk.quickOpen = false }
+
+    // slides up out of the taskbar, like Start
+    Item {
+        id: clip
+        width: root.width; height: root.height - 60
+        clip: true
+        Rectangle {
+            id: card
+            width: Math.min(384, root.width - 16)
+            height: box.implicitHeight + 28 + 56
+            x: root.width - width - 8
+            y: root.open ? clip.height - 8 - height : clip.height + 4
+            radius: 22
+            color: Theme.glass
+            border { width: 1; color: "#30000000" }
+            Behavior on y { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
+            MouseArea { anchors.fill: parent }
+            focus: root.open
+            Keys.onEscapePressed: Desk.quickOpen = false
+
+            ColumnLayout {
+                id: box
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
+                spacing: 6
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 3; columnSpacing: 10; rowSpacing: 4
+                    Quick {
+                        label: "Wi-Fi"; icon: Networking.wifiEnabled ? "wifi" : "wifi-off"; more: "PageWifi"
+                        usable: !!root.wifiDev && Networking.wifiHardwareEnabled
+                        on: !!root.wifiDev && Networking.wifiEnabled
+                        hint: !root.wifiDev ? "No adapter" : !Networking.wifiEnabled ? "Off" : root.wifiNow ? root.wifiNow.name : "Not connected"
+                        onFlipped: Networking.wifiEnabled = !Networking.wifiEnabled
+                    }
+                    Quick {
+                        label: "Bluetooth"; icon: "bluetooth"; more: "PageBluetooth"
+                        usable: !!root.ad && root.ad.state !== BluetoothAdapterState.Blocked
+                        on: !!root.ad && root.ad.enabled
+                        hint: !root.ad ? "No adapter" : !root.ad.enabled ? "Off" : root.btOn.length === 1 ? root.btOn[0].name : root.btOn.length ? root.btOn.length + " devices" : "On"
+                        onFlipped: root.ad.enabled = !root.ad.enabled
+                    }
+                    Quick {
+                        label: "Do not disturb"; icon: "bell-off"; more: "PageNotifications"
+                        on: root.p.doNotDisturb; hint: on ? "On" : "Off"
+                        onFlipped: { root.p.doNotDisturb = !root.p.doNotDisturb; Desk.save() }
+                    }
+                    Quick {
+                        label: "Night light"; icon: "night"; more: "PageDisplay"
+                        on: root.p.nightLight; hint: on ? "On" : "Off"
+                        onFlipped: { root.p.nightLight = !root.p.nightLight; Desk.save() }
+                    }
+                    Quick {
+                        label: "Dark apps"; icon: "contrast"; more: "PagePersonalize"
+                        on: root.dark; hint: on ? "On" : "Off"
+                        onFlipped: root.setDark(!root.dark)
+                    }
+                    Quick {
+                        label: "Tiling"; icon: "tiles"
+                        on: root.p.tiling; hint: on ? "Win + T" : "Off"
+                        onFlipped: { root.p.tiling = !root.p.tiling; Desk.save(); SetHub.applySystem() }
+                    }
+                }
+
+                // brightness, only on screens the computer can dim (laptops)
+                RowLayout {
+                    visible: root.bright >= 0
+                    Layout.fillWidth: true; Layout.topMargin: 4; spacing: 12
+                    Image { Layout.preferredWidth: 22; Layout.preferredHeight: 22; Layout.leftMargin: 6; sourceSize: Qt.size(44, 44); source: Theme.asset("sun.svg") }
+                    SetSlider {
+                        Layout.fillWidth: true; from: 1; to: 100; value: Math.max(1, root.bright)
+                        onMoved: v => { root.bright = Math.round(v); SetHub.sh("brightnessctl -c backlight set " + root.bright + "%") }
+                    }
+                    Label { Layout.preferredWidth: 40; text: root.bright + "%"; color: Theme.muted; horizontalAlignment: Text.AlignRight }
+                }
+                RowLayout {
+                    visible: root.audio !== null
+                    Layout.fillWidth: true; Layout.topMargin: 4; spacing: 12
+                    Tile {
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 12
+                        onClicked: if (root.audio) root.audio.muted = !root.audio.muted
+                        Image { anchors.centerIn: parent; width: 22; height: 22; sourceSize: Qt.size(44, 44); source: Theme.asset(root.audio?.muted ? "mute.svg" : "volume.svg") }
+                    }
+                    SetSlider {
+                        Layout.fillWidth: true; from: 0; to: 1; value: root.audio?.volume ?? 0
+                        opacity: root.audio?.muted ? 0.5 : 1
+                        onMoved: v => { if (root.audio) { root.audio.volume = v; root.audio.muted = false } }
+                    }
+                    Label { Layout.preferredWidth: 40; text: Math.round((root.audio?.volume ?? 0) * 100) + "%"; color: Theme.muted; horizontalAlignment: Text.AlignRight }
+                }
+            }
+
+            // the strip along the bottom: battery, Settings
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
+                height: 54
+                radius: 21
+                color: "#e8e8ec"
+                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 21; color: parent.color }
+                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: "#18000000" }
+                Row {
+                    visible: root.bat?.ready && root.bat.isLaptopBattery
+                    x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 26; height: 14; radius: 5; color: "transparent"; border { width: 1.5; color: Theme.ink }
+                        Rectangle { x: 3; y: 3; height: 8; radius: 2.5; width: Math.max(3, 20 * (root.bat?.percentage ?? 0)); color: Theme.ink }
+                    }
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Math.round((root.bat?.percentage ?? 0) * 100) + "%" + (root.bat?.state === UPowerDeviceState.Charging ? " · charging" : "")
+                    }
+                }
+                Tile {
+                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    width: 38; height: 36
+                    onClicked: root.page("")
+                    Image { anchors.centerIn: parent; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: Theme.asset("settings.svg") }
+                }
+            }
+        }
+    }
+}

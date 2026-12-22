@@ -8,6 +8,9 @@ import QtQuick
 Singleton {
     id: root
     property bool startOpen: false
+    property bool quickOpen: false        // quick settings, next to the clock
+    onStartOpenChanged: if (startOpen) quickOpen = false
+    onQuickOpenChanged: if (quickOpen) startOpen = false
     readonly property bool onHyprland: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") ?? "") !== ""
     readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/lode"
     readonly property alias pinned: settings.pinned
@@ -65,6 +68,10 @@ Singleton {
             property bool leftHanded: false
             property bool focusFollowsMouse: false
             // windows
+            property bool tiling: false                 // windows side by side instead of floating
+            property bool appMinimize: true             // the plugin that makes the minimise button inside apps work
+            property string cursorTheme: "Lona"         // mouse pointer theme; Lona is LoDE's own
+            property int cursorSize: 24
             property int rounding: 18
             property int gaps: 8
             property bool blur: true
@@ -134,6 +141,7 @@ gsettings get $k color-scheme`
         settings.pointerAccel = true
         settings.leftHanded = false
         settings.focusFollowsMouse = false
+        settings.tiling = false
         settings.rounding = 18
         settings.gaps = 8
         settings.blur = true
