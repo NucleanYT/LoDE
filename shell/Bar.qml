@@ -26,7 +26,7 @@ PanelWindow {
         anchors.fill: parent
         radius: 18
         color: Theme.glass
-        border { width: 1; color: "#30000000" }
+        border { width: 1; color: Theme.tone("#30000000") }
 
         RowLayout {
             anchors { fill: parent; leftMargin: 7; rightMargin: 10 }
@@ -89,7 +89,7 @@ PanelWindow {
                         anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
                         height: 3; radius: 2
                         width: task.front ? 20 : 6
-                        color: task.front ? Theme.ink : "#86868b"
+                        color: task.front ? Theme.ink : Theme.tone("#86868b")
                         Behavior on width { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
                     }
                 }

@@ -43,7 +43,7 @@ ColumnLayout {
                     Layout.fillWidth: true; Layout.preferredHeight: width * 0.56
                     Image { anchors.fill: parent; source: Theme.asset("wallpapers/" + thumb.modelData + ".jpg"); sourceSize.width: 400; fillMode: Image.PreserveAspectCrop; asynchronous: true }
                     // a white frame rounds the picture's corners
-                    Rectangle { anchors { fill: parent; margins: -6 } radius: 20; color: "transparent"; border { width: 10; color: "white" } }
+                    Rectangle { anchors { fill: parent; margins: -6 } radius: 20; color: "transparent"; border { width: 10; color: Theme.tone("white") } }
                     Rectangle { z: 1; anchors { fill: parent; margins: -7 } radius: 21; color: "transparent"; border { width: 3; color: Theme.ink } opacity: thumb.on ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
                     Rectangle { anchors { left: parent.left; bottom: parent.bottom; margins: 10 } width: n.implicitWidth + 18; height: 26; radius: 13; color: "#cc000000"
                         Label { id: n; anchors.centerIn: parent; text: thumb.modelData.charAt(0).toUpperCase() + thumb.modelData.slice(1); color: "white"; font.pixelSize: 12; font.weight: Font.DemiBold } }

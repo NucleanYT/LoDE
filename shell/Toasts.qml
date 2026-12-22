@@ -114,7 +114,7 @@ PanelWindow {
                     height: Math.max(72, body.implicitHeight + 30)
                     radius: 20
                     color: Theme.glass
-                    border { width: 1; color: "#30000000" }
+                    border { width: 1; color: Theme.tone("#30000000") }
 
                     MouseArea {
                         id: hover
@@ -144,9 +144,9 @@ PanelWindow {
                                 Tile {
                                     id: act
                                     required property var modelData
-                                    width: lab.implicitWidth + 26; height: 32; radius: 16; color: mouse.containsMouse ? "#3a3a3d" : Theme.ink
+                                    width: lab.implicitWidth + 26; height: 32; radius: 16; color: mouse.containsMouse ? Theme.tone("#3a3a3d") : Theme.ink
                                     onClicked: { modelData.invoke(); slot.note?.dismiss() }
-                                    Label { id: lab; anchors.centerIn: parent; text: act.modelData.text; color: "white" }
+                                    Label { id: lab; anchors.centerIn: parent; text: act.modelData.text; color: Theme.tone("white") }
                                 }
                             }
                         }

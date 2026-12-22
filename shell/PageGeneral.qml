@@ -70,7 +70,7 @@ ColumnLayout {
                 required property var modelData
                 text: modelData[1]
                 Rectangle {
-                    implicitWidth: k.implicitWidth + 20; implicitHeight: 28; radius: 9; color: "#f0f0f3"; border { width: 1; color: "#dcdce1" }
+                    implicitWidth: k.implicitWidth + 20; implicitHeight: 28; radius: 9; color: Theme.tone("#f0f0f3"); border { width: 1; color: Theme.tone("#dcdce1") }
                     Label { id: k; anchors.centerIn: parent; text: key.modelData[0]; font.pixelSize: 12; font.weight: Font.DemiBold }
                 }
             }

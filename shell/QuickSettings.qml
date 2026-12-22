@@ -63,8 +63,8 @@ PanelWindow {
         Rectangle {
             id: pill
             width: parent.width; height: 52; radius: 16
-            color: q.on ? (main.containsMouse || side.containsMouse ? "#3a3a3d" : Theme.ink) : main.containsMouse || side.containsMouse ? Theme.hover : "#e4e4e9"
-            border { width: q.on ? 0 : 1; color: "#18000000" }
+            color: q.on ? (main.containsMouse || side.containsMouse ? Theme.tone("#3a3a3d") : Theme.ink) : main.containsMouse || side.containsMouse ? Theme.hover : Theme.tone("#e4e4e9")
+            border { width: q.on ? 0 : 1; color: Theme.tone("#18000000") }
             scale: main.pressed ? 0.96 : 1
             Behavior on color { ColorAnimation { duration: Theme.fast } }
             Behavior on scale { NumberAnimation { duration: Theme.fast } }
@@ -73,7 +73,7 @@ PanelWindow {
                 width: 22; height: 22; sourceSize: Qt.size(44, 44)
                 source: Theme.asset(q.icon + (q.on ? "-light.svg" : ".svg"))
             }
-            Rectangle { visible: q.more !== ""; x: parent.width - 34; y: 12; width: 1; height: 28; color: q.on ? "#40ffffff" : "#26000000" }
+            Rectangle { visible: q.more !== ""; x: parent.width - 34; y: 12; width: 1; height: 28; color: q.on ? Theme.tone("#40ffffff") : Theme.tone("#26000000") }
             Image {
                 visible: q.more !== ""; x: parent.width - 27; anchors.verticalCenter: parent.verticalCenter
                 width: 16; height: 16; sourceSize: Qt.size(32, 32); source: Theme.asset("chevron" + (q.on ? "-light.svg" : ".svg"))
@@ -112,7 +112,7 @@ PanelWindow {
             y: root.open ? clip.height - 8 - height : clip.height + 4
             radius: 22
             color: Theme.glass
-            border { width: 1; color: "#30000000" }
+            border { width: 1; color: Theme.tone("#30000000") }
             Behavior on y { NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic } }
             MouseArea { anchors.fill: parent }
             focus: root.open
@@ -195,9 +195,9 @@ PanelWindow {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 1 }
                 height: 54
                 radius: 21
-                color: "#e8e8ec"
+                color: Theme.tone("#e8e8ec")
                 Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 21; color: parent.color }
-                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: "#18000000" }
+                Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top } height: 1; color: Theme.tone("#18000000") }
                 Row {
                     visible: root.bat?.ready && root.bat.isLaptopBattery
                     x: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 8

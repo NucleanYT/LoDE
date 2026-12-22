@@ -135,12 +135,15 @@ ColumnLayout {
                 readonly property string problem: pg.problems[it.id] ?? ""
                 readonly property int pickedFile: pg.chosen[it.id] ?? (it.files[0]?.[0] ?? 0)
                 Layout.fillWidth: true
+                Layout.preferredWidth: 100      // equal columns, however long a theme's list of versions is
+                Layout.alignment: Qt.AlignTop
+                property bool allFiles: false
                 implicitHeight: info.implicitHeight + 172
-                radius: 18; color: "white"; border { width: 1; color: "#e0e0e5" }
+                radius: 18; color: Theme.tone("white"); border { width: 1; color: Theme.tone("#e0e0e5") }
                 clip: true
                 Rectangle {
                     id: shot
-                    x: 1; y: 1; width: parent.width - 2; height: 150; radius: 17; color: "#f0f0f3"
+                    x: 1; y: 1; width: parent.width - 2; height: 150; radius: 17; color: Theme.tone("#f0f0f3")
                     Image {
                         anchors { fill: parent; margins: 10 }
                         source: card.it.pic; asynchronous: true; cache: true
@@ -158,15 +161,20 @@ ColumnLayout {
                     // themes with a few versions (colours, light and dark): pick one
                     Flow {
                         visible: card.it.files.length > 1
-                        Layout.fillWidth: true; spacing: 6
+                        Layout.fillWidth: true; Layout.preferredWidth: 0; spacing: 6
                         Repeater {
-                            model: card.it.files
+                            model: card.allFiles ? card.it.files : card.it.files.slice(0, 4)
                             SetButton {
                                 required property var modelData
                                 text: modelData[1].replace(/\.(tar.*|tgz|txz|zip|7z)$/i, "").replace(/^\d+-/, "")
                                 strong: card.pickedFile === modelData[0]
                                 onClicked: pg.mark("chosen", card.it.id, modelData[0])
                             }
+                        }
+                        SetButton {
+                            visible: !card.allFiles && card.it.files.length > 4
+                            text: "+" + (card.it.files.length - 4) + " more"
+                            onClicked: card.allFiles = true
                         }
                     }
                     Label { visible: card.problem !== ""; Layout.fillWidth: true; text: card.problem; color: "#b3261e"; font.pixelSize: 12; wrapMode: Text.Wrap }

@@ -12,7 +12,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: inner.implicitHeight + 8
-        radius: 18; color: "white"; border { width: 1; color: "#e0e0e5" }
+        radius: 18; color: Theme.tone("white"); border { width: 1; color: Theme.tone("#e0e0e5") }
         ColumnLayout { id: inner; x: 0; y: 4; width: parent.width; spacing: 0 }
     }
 }

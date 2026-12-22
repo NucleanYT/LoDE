@@ -24,5 +24,5 @@ Item {
         Label { visible: text !== ""; text: row.hint; color: Theme.muted; font.pixelSize: 12; Layout.fillWidth: true; wrapMode: Text.Wrap; elide: Text.ElideNone }
     }
     RowLayout { id: box; spacing: 8; anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter } }
-    Rectangle { visible: row.line && !row.lastOne; anchors { left: parent.left; leftMargin: 18; right: parent.right; bottom: parent.bottom } height: 1; color: "#ececf0" }
+    Rectangle { visible: row.line && !row.lastOne; anchors { left: parent.left; leftMargin: 18; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.tone("#ececf0") }
 }

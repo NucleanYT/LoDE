@@ -57,7 +57,7 @@ ColumnLayout {
     Rectangle {
         visible: pg.countdown > 0
         Layout.fillWidth: true; implicitHeight: 64; radius: 18; color: Theme.ink
-        Label { x: 20; anchors.verticalCenter: parent.verticalCenter; color: "white"; font.weight: Font.DemiBold
+        Label { x: 20; anchors.verticalCenter: parent.verticalCenter; color: Theme.tone("white"); font.weight: Font.DemiBold
             text: "Keep these display settings? Going back in " + pg.countdown + " s" }
         RowLayout {
             anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } spacing: 8

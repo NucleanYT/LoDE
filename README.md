@@ -1,4 +1,4 @@
-# LoDE 0.2.4
+# LoDE 0.2.5
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -45,10 +45,11 @@ Open **Settings** from Start (the gear next to the power buttons), or click the 
 - **Wi-Fi** and **Bluetooth**: turn on and off, connect, pair, forget
 - **Display**: resolution, refresh rate, size of text and apps, screen order, brightness, night light
 - **Sound**: volume, speakers and microphone, and the volume of each app
-- **Personalize**: wallpaper, dark mode for apps (it remembers your own dark theme), rounded corners, space between windows, animations, shadows, blur
+- **Personalize**: nine wallpapers (dunes, northern lights, mountains, moonlit sea, misty forest, a planet, black silk) or your own picture, dark mode (the taskbar, Start, quick settings, notifications and Settings go dark too, and apps follow; it remembers your own dark theme), rounded corners, space between windows, animations, shadows, blur
 - **Start and taskbar**: where Start opens, app names, battery percentage, clock format, seconds, date, pinned apps
 - **Notifications**: do not disturb, how long pop-ups stay. Pop-ups slide in, and slide out when their time is up
 - **Power and battery**: battery, power mode, screen off and sleep when idle
+- **Icons**: LoDE's icons are Colloid (grey). Pick any icon theme from gnome-look.org with one click; the taskbar restarts for a moment to load it, and in dark mode apps get the theme's dark version
 - **Mouse pointer**: LoDE's own pointer, Lona, or any pointer from gnome-look.org (most downloaded, best rated, newest, or search), installed and used with one click. Size too
 - **Keyboard and mouse**: layouts, key repeat, Num Lock, pointer speed and precision, scrolling, left-handed, touchpad
 - **Apps**: apps that start when you log in, and default apps for the web, files, text, pictures, video, music and PDFs

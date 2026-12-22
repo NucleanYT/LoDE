@@ -23,7 +23,7 @@ ColumnLayout {
         text: pick.text; hint: pick.hint; line: false
         Rectangle {
             implicitWidth: Math.min(260, cur.implicitWidth + 44); implicitHeight: 34; radius: 17
-            color: m.containsMouse || pick.open ? "#e8e8ed" : "#f0f0f3"
+            color: m.containsMouse || pick.open ? Theme.tone("#e8e8ed") : Theme.tone("#f0f0f3")
             opacity: pick.enabled ? 1 : 0.45
             Behavior on color { ColorAnimation { duration: Theme.fast } }
             Label { id: cur; x: 14; width: parent.width - 40; anchors.verticalCenter: parent.verticalCenter; text: pick.current; font.pixelSize: 13; font.weight: Font.DemiBold }
@@ -46,7 +46,7 @@ ColumnLayout {
             }
         }
     }
-    Rectangle { visible: pick.line && !lastOne; Layout.fillWidth: true; Layout.leftMargin: 18; height: 1; color: "#ececf0"
+    Rectangle { visible: pick.line && !lastOne; Layout.fillWidth: true; Layout.leftMargin: 18; height: 1; color: Theme.tone("#ececf0")
         readonly property bool lastOne: {
             const c = pick.parent ? pick.parent.children : []
             for (let i = c.length - 1; i >= 0; i--) if (c[i].visible && c[i].implicitHeight > 0) return c[i] === pick

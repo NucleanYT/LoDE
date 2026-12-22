@@ -7,7 +7,7 @@ Rectangle {
     default property alias content: inner.data
     signal clicked(var event)
     radius: 13
-    color: on ? "#dcdce1" : area.containsMouse ? Theme.hover : Theme.clear
+    color: on ? Theme.tone("#dcdce1") : area.containsMouse ? Theme.hover : Theme.clear
     scale: area.pressed ? 0.95 : 1
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }

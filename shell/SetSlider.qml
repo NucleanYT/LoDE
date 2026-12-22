@@ -9,13 +9,13 @@ Item {
     implicitWidth: 220; implicitHeight: 28
     opacity: enabled ? 1 : 0.45
     readonly property real t: Math.max(0, Math.min(1, (value - from) / (to - from)))
-    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: "#dcdce1" }
+    Rectangle { anchors.verticalCenter: parent.verticalCenter; width: parent.width; height: 6; radius: 3; color: Theme.tone("#dcdce1") }
     Rectangle { anchors.verticalCenter: parent.verticalCenter; width: knob.x + knob.width / 2; height: 6; radius: 3; color: Theme.ink }
     Rectangle {
         id: knob
         x: (sl.width - width) * sl.t
         anchors.verticalCenter: parent.verticalCenter
-        width: 22; height: 22; radius: 11; color: "white"; border { width: 1; color: "#c8c8cd" }
+        width: 22; height: 22; radius: 11; color: Theme.tone("white"); border { width: 1; color: Theme.tone("#c8c8cd") }
         scale: drag.pressed ? 1.12 : 1
         Behavior on scale { NumberAnimation { duration: Theme.fast } }
     }

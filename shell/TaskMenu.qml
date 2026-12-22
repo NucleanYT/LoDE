@@ -37,7 +37,7 @@ PopupWindow {
         anchors.fill: parent
         radius: 18
         color: Theme.glass
-        border { width: 1; color: "#30000000" }
+        border { width: 1; color: Theme.tone("#30000000") }
         opacity: root.shown ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         Column {

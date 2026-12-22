@@ -20,6 +20,7 @@ ShellRoot {
         ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar pinned pin clock seconds date battery percentage app names size"],
         ["PageNotifications", "Notifications", "preferences-desktop-notification", "notifications do not disturb popups alerts"],
         ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
+        ["PageIcons", "Icons", "preferences-desktop-icons", "icons icon theme app icons colloid papirus look style gnome-look download"],
         ["PagePointer", "Mouse pointer", "input-mouse", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
         ["PageKeyboard", "Keyboard and mouse", "input-keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
         ["PageApps", "Apps", "applications-other", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
@@ -50,12 +51,12 @@ ShellRoot {
         readonly property var scr: Quickshell.screens[0]
         implicitWidth: Math.min(980, (scr?.width ?? 1280) - 60); implicitHeight: Math.min(700, (scr?.height ?? 800) - 90)
         minimumSize: Qt.size(640, 420)
-        color: "#f5f5f7"
+        color: Theme.tone("#f5f5f7")
 
         // ---------- side list ----------
         Rectangle {
             id: side
-            width: 260; height: parent.height; color: "#ececf0"
+            width: 260; height: parent.height; color: Theme.tone("#ececf0")
             ColumnLayout {
                 anchors { fill: parent; margins: 14; topMargin: 20; bottomMargin: 44 }
                 spacing: 3
@@ -66,14 +67,14 @@ ShellRoot {
                 }
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 38; Layout.bottomMargin: 8
-                    radius: 19; color: "white"; border { width: search.activeFocus ? 2 : 1; color: search.activeFocus ? Theme.ink : "#d8d8dd" }
+                    radius: 19; color: Theme.tone("white"); border { width: search.activeFocus ? 2 : 1; color: search.activeFocus ? Theme.ink : Theme.tone("#d8d8dd") }
                     Image { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 15; height: 15; sourceSize: Qt.size(30, 30); source: Theme.asset("search.svg") }
                     TextInput {
                         id: search
                         anchors { fill: parent; leftMargin: 36; rightMargin: 12 }
                         verticalAlignment: TextInput.AlignVCenter; clip: true
                         font { family: Theme.font; pixelSize: 14 }
-                        color: Theme.ink; selectionColor: Theme.ink; selectedTextColor: "white"
+                        color: Theme.ink; selectionColor: Theme.ink; selectedTextColor: Theme.tone("white")
                         onAccepted: if (app.found.length) app.go(app.found[0])
                         Keys.onEscapePressed: text = ""
                         Label { visible: !search.text; anchors.fill: parent; text: "Find a setting"; color: Theme.muted; font.pixelSize: 14 }
@@ -94,8 +95,8 @@ ShellRoot {
                                 required property int modelData
                                 readonly property bool on: app.page === modelData
                                 Layout.fillWidth: true; Layout.preferredHeight: 40; radius: 12
-                                color: on ? "white" : m.containsMouse ? "#dfdfe4" : Theme.clear
-                                border { width: on ? 1 : 0; color: "#dcdce1" }
+                                color: on ? Theme.tone("white") : m.containsMouse ? Theme.tone("#dfdfe4") : Theme.clear
+                                border { width: on ? 1 : 0; color: Theme.tone("#dcdce1") }
                                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                                 AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; icon: app.pages[item.modelData][2]; name: app.pages[item.modelData][1] }
                                 Label { x: 44; anchors.verticalCenter: parent.verticalCenter; text: app.pages[item.modelData][1]; font.weight: item.on ? Font.DemiBold : Font.Normal }
@@ -110,7 +111,7 @@ ShellRoot {
             RowLayout {
                 anchors { left: parent.left; bottom: parent.bottom; leftMargin: 24; bottomMargin: 16 }
                 spacing: 7
-                Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: app.justSaved ? "#1e8e3e" : "#b8b8bd"; Behavior on color { ColorAnimation { duration: Theme.fast } } }
+                Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: app.justSaved ? "#1e8e3e" : Theme.tone("#b8b8bd"); Behavior on color { ColorAnimation { duration: Theme.fast } } }
                 Label { text: app.justSaved ? "Saved" : "Changes save automatically"; color: Theme.muted; font.pixelSize: 12 }
             }
         }

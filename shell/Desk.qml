@@ -8,6 +8,7 @@ import QtQuick
 Singleton {
     id: root
     property bool startOpen: false
+    Binding { target: Theme; property: "dark"; value: settings.darkApps === "on" }
     property bool quickOpen: false        // quick settings, next to the clock
     onStartOpenChanged: if (startOpen) quickOpen = false
     onQuickOpenChanged: if (quickOpen) startOpen = false
@@ -26,7 +27,7 @@ Singleton {
     function flushNow(): void { if (saveSoon.running) flush(); file.waitForJob() }
 
     // "night", "ridge", "wind", or the full path of your own picture.
-    readonly property var wallpapers: ["night", "ridge", "wind"]
+    readonly property var wallpapers: ["night", "ridge", "wind", "aurora", "peaks", "tide", "forest", "orbit", "silk"]
     readonly property string wallpaperUrl: settings.wallpaper.startsWith("/") ? "file://" + settings.wallpaper : Theme.asset("wallpapers/" + (wallpapers.includes(settings.wallpaper) ? settings.wallpaper : "night") + ".jpg")
     function nextWallpaper(): void {
         settings.wallpaper = wallpapers[(wallpapers.indexOf(settings.wallpaper || "night") + 1) % wallpapers.length]
@@ -72,6 +73,7 @@ Singleton {
             property bool appMinimize: true             // the plugin that makes the minimise button inside apps work
             property string cursorTheme: "Lona"         // mouse pointer theme; Lona is LoDE's own
             property int cursorSize: 24
+            property string iconTheme: "Colloid-Grey"    // app icons; Colloid (grey) is LoDE's own pick
             property int rounding: 18
             property int gaps: 8
             property bool blur: true
@@ -122,6 +124,8 @@ for g in gtk-3.0 gtk-4.0; do
     if grep -q '^gtk-application-prefer-dark-theme' "$f"; then sed -i "s/^gtk-application-prefer-dark-theme.*/gtk-application-prefer-dark-theme=$v/" "$f"
     else sed -i "/^\\[Settings\\]/a gtk-application-prefer-dark-theme=$v" "$f"; fi
 done
+# the icon theme's dark or light version for apps (the taskbar keeps its icons, no restart)
+[ -n ${SetHub.quote(settings.iconTheme)} ] && LODE_NO_RESTART=1 sh ${SetHub.quote(Quickshell.shellDir + "/../tools/lode-icons.sh")} apply ${SetHub.quote(settings.iconTheme)} ${on ? "dark" : "light"} >/dev/null 2>&1
 gsettings get $k color-scheme`
     }
 

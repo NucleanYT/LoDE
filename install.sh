@@ -8,7 +8,7 @@ die() { printf '\nLoDE: %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || die "run this as your normal user, not with sudo. It asks for your password when needed."
 command -v pacman >/dev/null || die "this installer is for Arch-based systems such as EndeavourOS."
 
-PKGS=(hyprland quickshell qt6-wayland qt6-svg inter-font papirus-icon-theme grim slurp wl-clipboard hypridle hyprsunset xdg-utils pacman-contrib gcc
+PKGS=(hyprland quickshell qt6-wayland qt6-svg inter-font git grim slurp wl-clipboard hypridle hyprsunset xdg-utils pacman-contrib gcc
       brightnessctl playerctl pipewire wireplumber hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
 
 say "1/4  Installing packages (already installed ones are skipped)"
@@ -34,6 +34,17 @@ cp -r shell hypr plugin tools "$DEST/"
 # LoDE's own mouse pointer, Lona
 ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 mkdir -p "$ICONS"; rm -rf "$ICONS/Lona"; cp -a cursors/Lona "$ICONS/Lona"
+# LoDE's icons: Colloid, grey (from its maker's GitHub; skipped if you have it already)
+if [ ! -f "$ICONS/Colloid-Grey/index.theme" ]; then
+    echo "Getting the Colloid icons…"
+    tmp=$(mktemp -d)
+    if git clone -q --depth 1 https://github.com/vinceliuice/Colloid-icon-theme "$tmp/colloid" && (cd "$tmp/colloid" && ./install.sh -t grey -d "$ICONS" >/dev/null); then
+        echo "Colloid icons installed."
+    else
+        echo "Couldn't get the Colloid icons right now; apps show their own icons until you pick a theme in Settings → Icons."
+    fi
+    rm -rf "$tmp"
+fi
 APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 mkdir -p "$APPS"
 sed "s|@SHELL@|$DEST/shell|" apps/lode-settings.desktop > "$APPS/lode-settings.desktop"

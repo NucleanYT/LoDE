@@ -127,7 +127,7 @@ PanelWindow {
         Rectangle {
             anchors { fill: parent; margins: 2 }
             radius: 14
-            color: cell.picked ? "#dcdce1" : Theme.clear
+            color: cell.picked ? Theme.tone("#dcdce1") : Theme.clear
             scale: area.pressed ? 0.95 : 1
             Behavior on color { ColorAnimation { duration: Theme.fast } }
             Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
@@ -167,7 +167,7 @@ PanelWindow {
         y: root.open ? clip.height - 8 - height : clip.height + 4
         radius: 22
         color: Theme.glass
-        border { width: 1; color: "#30000000" }
+        border { width: 1; color: Theme.tone("#30000000") }
         Behavior on y {
             enabled: !root.resizing
             NumberAnimation { duration: root.open ? 330 : 190; easing.type: root.open ? Easing.OutQuint : Easing.InCubic }
@@ -188,7 +188,7 @@ PanelWindow {
                     anchors { fill: parent; leftMargin: 42; rightMargin: 16 }
                     verticalAlignment: TextInput.AlignVCenter
                     font { family: Theme.font; pixelSize: 15 }
-                    color: Theme.ink; selectionColor: Theme.ink; selectedTextColor: "white"; clip: true; focus: true
+                    color: Theme.ink; selectionColor: Theme.ink; selectedTextColor: Theme.tone("white"); clip: true; focus: true
                     onTextChanged: { root.current = 0; view.contentY = 0; root.confirm = "" }
                     Keys.onEscapePressed: text ? text = "" : Desk.startOpen = false
                     Keys.onUpPressed: root.step(-1)
@@ -230,7 +230,7 @@ PanelWindow {
                 Layout.fillWidth: true; Layout.leftMargin: 4; spacing: 4
                 Rectangle {
                     Layout.preferredWidth: 28; Layout.preferredHeight: 28; radius: 14; color: Theme.ink
-                    Label { anchors.centerIn: parent; color: "white"; text: (Quickshell.env("USER") ?? "?").charAt(0).toUpperCase(); font.weight: Font.Bold }
+                    Label { anchors.centerIn: parent; color: Theme.tone("white"); text: (Quickshell.env("USER") ?? "?").charAt(0).toUpperCase(); font.weight: Font.Bold }
                 }
                 Label { Layout.leftMargin: 4; text: Quickshell.env("USER") ?? ""; font.weight: Font.DemiBold }
                 Label { Layout.fillWidth: true; Layout.leftMargin: 10; text: "Right-click an app to pin it"; color: Theme.muted; font.pixelSize: 12; opacity: root.pinned.length < 3 && !root.confirm ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
@@ -248,7 +248,7 @@ PanelWindow {
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         Behavior on Layout.preferredWidth { NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
                         Image { x: 9; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: Theme.asset(act.modelData[1] + (act.asking ? "-light.svg" : ".svg")) }
-                        Label { id: ask; x: 36; height: parent.height; text: act.modelData[2]; color: "white"; font.weight: Font.DemiBold; opacity: act.asking ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
+                        Label { id: ask; x: 36; height: parent.height; text: act.modelData[2]; color: Theme.tone("white"); font.weight: Font.DemiBold; opacity: act.asking ? 1 : 0; Behavior on opacity { NumberAnimation { duration: Theme.fast } } }
                         MouseArea {
                             id: actArea
                             anchors.fill: parent; hoverEnabled: true
@@ -293,7 +293,7 @@ PanelWindow {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: 6
             width: 36; height: 4; radius: 2
-            color: root.resizing ? Theme.muted : "#26000000"
+            color: root.resizing ? Theme.muted : Theme.tone("#26000000")
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
     }

@@ -22,7 +22,7 @@ Item {
         anchors.fill: parent
         visible: root.path === ""
         radius: width * 0.28
-        color: root.plain ? "white" : Theme.ink
-        Label { anchors.centerIn: parent; text: root.name.charAt(0).toUpperCase(); color: root.plain ? Theme.ink : "white"; font.pixelSize: root.width * 0.5; font.weight: Font.DemiBold }
+        color: root.plain ? Theme.tone("white") : Theme.ink
+        Label { anchors.centerIn: parent; text: root.name.charAt(0).toUpperCase(); color: root.plain ? Theme.ink : Theme.tone("white"); font.pixelSize: root.width * 0.5; font.weight: Font.DemiBold }
     }
 }

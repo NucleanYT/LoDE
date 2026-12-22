@@ -56,7 +56,7 @@ ColumnLayout {
             spacing: 6
             Repeater {
                 model: pg.showList ? [...(pg.system ?? []), ...pg.aur].slice(0, 150) : []
-                Rectangle { required property string modelData; implicitWidth: n.implicitWidth + 18; implicitHeight: 26; radius: 13; color: "#f0f0f3"
+                Rectangle { required property string modelData; implicitWidth: n.implicitWidth + 18; implicitHeight: 26; radius: 13; color: Theme.tone("#f0f0f3")
                     Label { id: n; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 12 } }
             }
         }
