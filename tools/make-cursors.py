@@ -31,24 +31,57 @@ def beam(c):
     rrect(c, 8.2, 3.0, 7.6, 2.1, 1.05)
     rrect(c, 8.2, 18.9, 7.6, 2.1, 1.05)
 
+def _fingertip(c, cx, cy, r):
+    c.arc(cx, cy, r, math.pi, 2 * math.pi)        # a rounded top, drawn left to right
+
+def _palm_and_thumb(c, right_x, left_x):
+    # right side of the palm, the wrist, then the thumb sticking out to the left
+    c.line_to(right_x, 16.0)
+    c.curve_to(right_x, 19.0, 16.0, 21.2, 13.8, 21.2)
+    c.line_to(10.6, 21.2)
+    c.curve_to(9.4, 21.2, 8.7, 20.6, 8.1, 19.8)
+    c.line_to(5.0, 15.9)
+    c.curve_to(4.3, 15.0, 4.6, 13.9, 5.4, 13.6)
+    c.curve_to(6.1, 13.3, 6.8, 13.6, 7.3, 14.2)
+    c.line_to(left_x, 15.0)
+
 def hand(c, fingers='point'):
-    # palm, thumb and fingers as rounded bars; the outline pass joins them into one hand
-    rrect(c, 6.2, 11.0, 12.6, 10.6, 4.2)
-    c.save(); c.translate(6.6, 16.2); c.rotate(-0.75); rrect(c, -5.2, -1.4, 6.2, 2.8, 1.4); c.restore()
+    """One smooth outline of a hand: pointing, open (grab) or closed (grabbing)."""
+    c.new_sub_path()
     if fingers == 'point':
-        rrect(c, 8.3, 2.3, 3.0, 12.0, 1.5)
-        for fx, fy in ((11.4, 9.4), (14.0, 10.1), (16.4, 11.2)): rrect(c, fx, fy, 2.6, 5.0, 1.3)
+        c.move_to(8.0, 3.7)
+        _fingertip(c, 9.3, 3.7, 1.3)                  # index finger, up
+        c.line_to(10.6, 10.6)
+        _fingertip(c, 11.8, 10.6, 1.2)                # the other fingers, folded
+        _fingertip(c, 14.15, 11.3, 1.15)
+        _fingertip(c, 16.3, 12.3, 1.0)
+        _palm_and_thumb(c, 17.3, 8.0)
     elif fingers == 'open':
-        for fx, fy in ((7.6, 4.6), (10.4, 3.4), (13.2, 4.0), (15.9, 5.8)): rrect(c, fx, fy, 2.6, 9.0, 1.3)
+        c.move_to(7.6, 6.4)
+        _fingertip(c, 8.8, 6.4, 1.2)
+        c.line_to(10.0, 5.0)
+        _fingertip(c, 11.25, 5.0, 1.25)
+        c.line_to(12.5, 5.6)
+        _fingertip(c, 13.75, 5.6, 1.25)
+        c.line_to(15.0, 7.4)
+        _fingertip(c, 16.1, 7.4, 1.1)
+        _palm_and_thumb(c, 17.2, 7.6)
     else:  # closed
-        for fx, fy in ((7.8, 8.8), (10.5, 8.2), (13.2, 8.5), (15.8, 9.4)): rrect(c, fx, fy, 2.6, 5.0, 1.3)
+        c.move_to(7.8, 10.2)
+        _fingertip(c, 9.0, 10.2, 1.2)
+        _fingertip(c, 11.4, 9.8, 1.2)
+        _fingertip(c, 13.8, 10.1, 1.2)
+        _fingertip(c, 16.05, 10.9, 1.05)
+        _palm_and_thumb(c, 17.1, 7.8)
+    c.close_path()
 
 def hand_lines(c, fingers='point'):
-    # thin gaps between the fingers, in the edge colour
-    xs = {'point': [11.35, 14.0, 16.4], 'open': [10.3, 13.1, 15.8], 'closed': [10.45, 13.15, 15.75]}[fingers]
-    top = {'point': [10.0, 10.6, 11.7], 'open': [6.0, 5.0, 6.0], 'closed': [9.0, 8.8, 9.6]}[fingers]
-    for x, t in zip(xs, top):
-        c.move_to(x, t + 1.2); c.line_to(x, 14.2)
+    """Short creases between the fingers."""
+    lines = {'point': [(10.6, 11.2, 13.4), (13.0, 11.6, 13.8), (15.3, 12.4, 14.2)],
+             'open': [(10.0, 6.6, 11.0), (12.5, 6.4, 11.0), (15.0, 7.8, 11.4)],
+             'closed': [(10.2, 10.6, 12.4), (12.6, 10.4, 12.4), (15.0, 10.8, 12.6)]}[fingers]
+    for x, y0, y1 in lines:
+        c.move_to(x, y0); c.line_to(x, y1)
 
 def ring(c, cx, cy, r, w, a0=0, a1=2 * math.pi):
     c.new_sub_path(); c.arc(cx, cy, r + w / 2, a0, a1); c.arc_negative(cx, cy, r - w / 2, a1, a0); c.close_path()
@@ -114,7 +147,7 @@ def xcursor(path, frames):
     for nom, im, xh, yh, delay in frames:
         w, h = im.size
         data = bytearray()
-        for r, g, b, a in im.getdata():   # Xcursor wants premultiplied ARGB
+        for r, g, b, a in im.get_flattened_data() if hasattr(im, 'get_flattened_data') else im.getdata():   # Xcursor wants premultiplied ARGB
             data += struct.pack('<I', (a << 24) | ((r * a // 255) << 16) | ((g * a // 255) << 8) | (b * a // 255))
         chunk = struct.pack('<IIIIIIIII', 36, 0xfffd0002, nom, 1, w, h, xh, yh, delay) + bytes(data)
         tocs.append(struct.pack('<III', 0xfffd0002, nom, pos)); chunks.append(chunk); pos += len(chunk)
@@ -148,10 +181,10 @@ CURSORS = {
     'left_ptr': (lambda c, f: arrow(c), None, (4.9, 3.0), False,
                  ['default', 'arrow', 'top_left_arrow', 'left_arrow', 'context-menu', 'right_ptr', 'draft_large', 'draft_small', 'x-cursor', 'X_cursor']),
     'xterm': (lambda c, f: beam(c), None, (12, 12), False, ['text', 'ibeam', 'vertical-text']),
-    'hand2': (lambda c, f: hand(c, 'point'), lambda c, f: (c.set_source_rgb(*EDGE), c.set_line_width(0.55), hand_lines(c, 'point'), c.stroke()), (9.8, 2.6), False,
+    'hand2': (lambda c, f: hand(c, 'point'), lambda c, f: (c.set_source_rgba(1, 1, 1, 0.5), c.set_line_width(0.6), hand_lines(c, 'point'), c.stroke()), (9.3, 2.5), False,
               ['pointer', 'hand1', 'hand', 'pointing_hand', 'e29285e634086352946a0e7090d73106', '9d800788f1b08800ae810202380a0822']),
-    'openhand': (lambda c, f: hand(c, 'open'), lambda c, f: (c.set_source_rgb(*EDGE), c.set_line_width(0.55), hand_lines(c, 'open'), c.stroke()), (12, 11), False, ['grab', 'dnd-none', '5aca4d189052212118709018842178c0']),
-    'closedhand': (lambda c, f: hand(c, 'closed'), lambda c, f: (c.set_source_rgb(*EDGE), c.set_line_width(0.55), hand_lines(c, 'closed'), c.stroke()), (12, 12), False, ['grabbing', 'dnd-move', '208530c400c041818281048008011002']),
+    'openhand': (lambda c, f: hand(c, 'open'), lambda c, f: (c.set_source_rgba(1, 1, 1, 0.5), c.set_line_width(0.6), hand_lines(c, 'open'), c.stroke()), (12, 11), False, ['grab', 'dnd-none', '5aca4d189052212118709018842178c0']),
+    'closedhand': (lambda c, f: hand(c, 'closed'), lambda c, f: (c.set_source_rgba(1, 1, 1, 0.5), c.set_line_width(0.6), hand_lines(c, 'closed'), c.stroke()), (12, 12), False, ['grabbing', 'dnd-move', '208530c400c041818281048008011002']),
     'watch': (spinner, None, (12, 12), True, ['wait']),
     'left_ptr_watch': (lambda c, f: arrow(c), badge('wait'), (4.9, 3.0), True, ['progress', 'half-busy', '00000000000000020006000e7e9ffc3f', '08e8e1c95fe2fc01f976f1e063a24ccd']),
     'question_arrow': (lambda c, f: arrow(c), badge('help'), (4.9, 3.0), False, ['help', 'whats_this', 'left_ptr_help', 'dnd-ask', 'd9ce0ab605698f320427677b458ad60b', '5c6cd98b3f3ebcb1f9c7f1c204630408']),

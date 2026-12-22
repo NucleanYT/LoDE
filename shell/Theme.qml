@@ -13,7 +13,7 @@ Singleton {
     readonly property color muted: "#6e6e73"
     readonly property color line: "#c4c4c9"
     readonly property string font: "Inter"
-    readonly property string version: "0.2.3"
+    readonly property string version: "0.2.4"
     readonly property int fast: 160
     readonly property int slow: 260
     readonly property list<real> curve: [0.2, 0.85, 0.25, 1, 1, 1]

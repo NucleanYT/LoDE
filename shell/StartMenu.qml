@@ -206,6 +206,7 @@ PanelWindow {
                 clip: true; boundsBehavior: Flickable.StopAtBounds
                 contentHeight: body.height
                 NumberAnimation { id: glide; target: view; property: "contentY"; duration: Theme.slow; easing.type: Easing.OutCubic }
+                SmoothWheel { flick: view; step: 2 * root.cellH }
                 Column {
                     id: body
                     width: view.width

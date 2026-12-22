@@ -80,8 +80,10 @@ ShellRoot {
                     }
                 }
                 Flickable {
+                    id: sideScroll
                     Layout.fillWidth: true; Layout.fillHeight: true
                     contentHeight: list.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
+                    SmoothWheel { flick: sideScroll }
                     ColumnLayout {
                         id: list
                         width: parent.width; spacing: 3
@@ -119,6 +121,7 @@ ShellRoot {
             anchors { left: side.right; right: parent.right; top: parent.top; bottom: parent.bottom }
             contentHeight: pageLoader.implicitHeight + 70
             clip: true; boundsBehavior: Flickable.StopAtBounds
+            SmoothWheel { flick: scroll }
             Loader {
                 id: pageLoader
                 x: 36; y: 30; width: Math.min(680, scroll.width - 72)

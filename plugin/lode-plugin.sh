@@ -32,7 +32,7 @@ if [ -f "$state/plugin-loaded" ] &&
 fi
 
 # build it again when Hyprland changed
-ver="$(pacman -Q hyprland 2>/dev/null) $(hyprctl version 2>/dev/null | head -1)"
+ver="$(pacman -Q hyprland 2>/dev/null) $(hyprctl version 2>/dev/null | head -1) $(cksum < "$here/lode-minimize.cpp")"   # also rebuilt when LoDE updates the plugin
 if [ ! -f "$so" ] || [ "$(cat "$state/plugin-built-for" 2>/dev/null)" != "$ver" ]; then
     command -v g++ >/dev/null && pkg-config --exists hyprland || { status cant-build; exit 0; }
     status building

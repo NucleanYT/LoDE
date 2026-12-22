@@ -1,4 +1,4 @@
-# LoDE 0.2.3
+# LoDE 0.2.4
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -67,7 +67,7 @@ Behind the scenes:
 
 ## Not there yet
 
-- The minimise (–) button inside apps needs a small Hyprland plugin that LoDE builds when you log in (Hyprland 0.57 or newer; it is rebuilt by itself after Hyprland updates). If it can't be built, or Hyprland ever crashed with it, it turns itself off and tells you. Settings → Personalize shows its state and can turn it off.
+- The minimise (–) button inside apps needs a small Hyprland plugin that LoDE builds when you log in (Hyprland 0.57 or newer; it is rebuilt by itself after Hyprland updates). If it can't be built, or Hyprland ever crashed with it, it turns itself off and tells you. Settings → Personalize shows its state and can turn it off. Each minimise request is written to `~/.local/state/lode/minimize-events`, which helps if it doesn't work.
 - Title bars on apps that don't draw their own. Use the taskbar menu, Alt+F4 or Win+drag for those.
 - A calendar
 - Double-clicking .exe files

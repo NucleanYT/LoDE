@@ -106,10 +106,23 @@ local function restore(w)
     hl.dispatch(hl.dsp.window.alter_zorder({ window = w, mode = "top" }))
 end
 
+-- Each minimise request from an app is written down, so a problem can be tracked: ~/.local/state/lode/minimize-events
+function lode.note_minimize(w, on)
+    pcall(function()
+        local f = io.open((os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/lode/minimize-events", "a")
+        if f then f:write(os.date("%H:%M:%S"), " ", tostring(w and w.class), " ", tostring(on), "\n"); f:close() end
+    end)
+end
+
 -- Hyprland 0.57 added an event for an app's own minimise button.
+-- (older Hyprland doesn't know the event, and asking for it would be a config error)
 local major, minor = tostring(hl.version()):match("(%d+)%.(%d+)")
 if tonumber(major or 0) > 0 or tonumber(minor or 0) >= 57 then
-    hl.on("window.minimize", function(w, on) if on then minimize(w) else restore(w) end end)
+    hl.on("window.minimize", function(w, on)
+        lode.note_minimize(w, on)
+        -- the plugin always sends "minimise"; only an explicit false means "bring it back"
+        if on == false or on == 0 then restore(w) else minimize(w) end
+    end)
 end
 
 -- The taskbar calls these through "hyprctl dispatch", which expects a dispatcher back.

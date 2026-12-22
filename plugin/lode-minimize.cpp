@@ -1,27 +1,47 @@
 // lode-minimize: makes the minimise (–) button inside apps work in LoDE.
 //
-// Hyprland reads an app's request to be fullscreen or maximised, but drops its request to be minimised.
-// This plugin watches those requests and, for a minimise, sends Hyprland's own "window.minimize" event,
-// which LoDE's config already answers by moving the window to its hidden workspace.
+// When an app asks to be minimised, Hyprland passes the request on to the window, which only acts on
+// fullscreen and maximise and drops the rest. This plugin listens to those same requests on every window
+// and, for a minimise, sends Hyprland's own "window.minimize" event, which LoDE's config answers by moving
+// the window to its hidden workspace (the same thing the taskbar does).
+//
+// It only listens (no hooks into Hyprland's code), so it keeps working even when Hyprland was built in a way
+// that merges functions together.
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/desktop/state/WindowState.hpp>
 #include <hyprland/src/event/EventBus.hpp>
+#include <cstdlib>
+#include <fstream>
+#include <unordered_map>
 
 using Desktop::View::CWindow;
 using Desktop::View::SBackendStateRequest;
 
-static HANDLE         g_handle = nullptr;
-static CFunctionHook* g_hook   = nullptr;
+static HANDLE                                                       g_handle = nullptr;
+static std::unordered_map<CWindow*, Hyprutils::Signal::CHyprSignalListener> g_watch;
+static Hyprutils::Signal::CHyprSignalListener                       g_onOpen, g_onClose;
 
-using UpdateStateFn = void (*)(CWindow*, const SBackendStateRequest&);
+// written down next to the config's own line, to see where a minimise gets lost
+static void note(const std::string& what) {
+    const char*       st   = std::getenv("XDG_STATE_HOME");
+    const char*       home = std::getenv("HOME");
+    const std::string dir  = st ? std::string(st) : std::string(home ? home : "/tmp") + "/.local/state";
+    std::ofstream(dir + "/lode/minimize-events", std::ios::app) << "plugin: " << what << "\n";
+}
 
-static void onUpdateState(CWindow* window, const SBackendStateRequest& request) {
-    reinterpret_cast<UpdateStateFn>(g_hook->m_original)(window, request);   // fullscreen and maximise, as before
-
-    if (request.minimized.value_or(false)) {
-        if (const auto self = window->m_self.lock())
+static void watch(PHLWINDOW window) {
+    if (!window || g_watch.contains(window.get()))
+        return;
+    PHLWINDOWREF ref = window;
+    g_watch[window.get()] = window->backend().m_events.stateRequest.listen([ref](const SBackendStateRequest& request) {
+        if (!request.minimized.value_or(false))
+            return;
+        if (const auto self = ref.lock()) {
+            note("an app asked to minimise");
             Event::bus()->m_events.window.minimize.emit(self, true);
-    }
+        }
+    });
 }
 
 APICALL EXPORT std::string PLUGIN_API_VERSION() {
@@ -35,16 +55,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (std::string(__hyprland_api_get_hash()) != std::string(__hyprland_api_get_client_hash()))
         throw std::runtime_error("[lode-minimize] built for another Hyprland version, run LoDE's install.sh again");
 
-    for (const auto& fn : HyprlandAPI::findFunctionsByName(handle, "onUpdateState")) {
-        if (fn.demangled.find("CWindow::onUpdateState") == std::string::npos)
-            continue;
-        g_hook = HyprlandAPI::createFunctionHook(handle, fn.address, reinterpret_cast<void*>(&onUpdateState));
-        break;
-    }
-    if (!g_hook || !g_hook->hook())
-        throw std::runtime_error("[lode-minimize] couldn't find the place to hook in this Hyprland version");
+    for (const auto& w : Desktop::windowState()->windows())
+        watch(w);
+    g_onOpen  = Event::bus()->m_events.window.open.listen([](PHLWINDOW w) { watch(w); });
+    g_onClose = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) { g_watch.erase(w.get()); });
 
-    return {"lode-minimize", "Makes the minimise button inside apps work in LoDE", "LoDE", "1.0"};
+    note("loaded, watching " + std::to_string(g_watch.size()) + " windows");
+    return {"lode-minimize", "Makes the minimise button inside apps work in LoDE", "LoDE", "2.0"};
 }
 
-APICALL EXPORT void PLUGIN_EXIT() {}
+APICALL EXPORT void PLUGIN_EXIT() {
+    g_onOpen.reset();
+    g_onClose.reset();
+    g_watch.clear();
+}
