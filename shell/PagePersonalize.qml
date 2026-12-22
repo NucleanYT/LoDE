@@ -6,11 +6,14 @@ ColumnLayout {
     id: pg
     spacing: 14
     readonly property var p: Desk.prefs
+    // what apps really use now, read back after every change
     property bool dark: false
+    property bool busy: false
     Component.onCompleted: SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => pg.dark = o.includes("dark"))
     function setDark(v: bool): void {
-        dark = v
-        SetHub.sh(`gsettings set org.gnome.desktop.interface color-scheme ${v ? "prefer-dark" : "default"}; gsettings set org.gnome.desktop.interface gtk-theme ${v ? "Adwaita-dark" : "Adwaita"}`)
+        busy = true; dark = v
+        p.darkApps = v ? "on" : "off"
+        SetHub.sh(Desk.darkScript(v), o => { pg.dark = o.includes("dark"); pg.busy = false })
     }
     // the file picker lives in its own file, so this page still opens if Qt's dialog module is missing
     Loader { id: picker; active: false; source: "WallpaperPicker.qml"; onLoaded: item.open() }
@@ -48,7 +51,7 @@ ColumnLayout {
         SetRow {
             text: "Dark mode for apps"
             hint: "Apps that support it, like Firefox, Files and most GTK apps, switch to dark colours"
-            SetToggle { on: pg.dark; onFlipped: v => pg.setDark(v) }
+            SetToggle { enabled: !pg.busy; on: pg.dark; onFlipped: v => pg.setDark(v) }
         }
     }
     SetGroup {

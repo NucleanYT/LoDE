@@ -13,14 +13,21 @@ Singleton {
     readonly property alias pinned: settings.pinned
     readonly property bool startCenter: settings.start === "center"
     readonly property var prefs: settings     // every setting, for the Settings app
-    function save(): void { file.writeAdapter() }
+    // ---- saving: every change saves itself shortly after; changes made close together are saved once
+    signal saved
+    property double lastWrite: 0
+    property bool reading: false
+    Timer { id: saveSoon; interval: 250; onTriggered: root.flush() }
+    function save(): void { saveSoon.restart() }
+    function flush(): void { saveSoon.stop(); lastWrite = Date.now(); file.writeAdapter() }
+    function flushNow(): void { if (saveSoon.running) flush(); file.waitForJob() }
 
     // "night", "ridge", "wind", or the full path of your own picture.
     readonly property var wallpapers: ["night", "ridge", "wind"]
     readonly property string wallpaperUrl: settings.wallpaper.startsWith("/") ? "file://" + settings.wallpaper : Theme.asset("wallpapers/" + (wallpapers.includes(settings.wallpaper) ? settings.wallpaper : "night") + ".jpg")
     function nextWallpaper(): void {
         settings.wallpaper = wallpapers[(wallpapers.indexOf(settings.wallpaper || "night") + 1) % wallpapers.length]
-        file.writeAdapter()
+        save()
     }
 
     FileView {
@@ -29,7 +36,12 @@ Singleton {
         watchChanges: true
         blockLoading: true
         printErrors: false
-        onFileChanged: reload()
+        // another program (Settings, or the taskbar) saved: read it again, but never because of our own save,
+        // which could undo a change made a moment after it
+        onFileChanged: if (Date.now() - root.lastWrite > 1500 && !saveSoon.running) { root.reading = true; reload() }
+        onLoaded: root.reading = false
+        onAdapterUpdated: if (!root.reading) root.save()
+        onSaved: root.saved()
         JsonAdapter {
             id: settings
             property list<string> pinned: []
@@ -77,13 +89,76 @@ Singleton {
             // apps
             property list<string> autostart: []
             property string filesApp: ""
+            property string darkApps: ""                // "on" or "off"; empty: leave the system as it is
         }
+    }
+
+    // ---- dark mode for apps: the colour preference GTK 4, libadwaita, Firefox and Chrome follow, plus the GTK 3 theme
+    // Turning it off keeps the theme's name, so turning it back on returns to the same dark theme.
+    function darkScript(on: bool): string {
+        return `k=org.gnome.desktop.interface
+cur=$(gsettings get $k gtk-theme 2>/dev/null | tr -d "'")
+has() { for d in "$HOME/.themes" "$HOME/.local/share/themes" /usr/share/themes; do [ -d "$d/$1/gtk-3.0" ] && return 0; done; [ "$1" = Adwaita-dark ]; }
+if [ ${on ? 1 : 0} = 1 ]; then
+    gsettings set $k color-scheme prefer-dark
+    case "$cur" in *-dark|*-Dark) ;; *) for t in "$cur-dark" "$cur-Dark" Adwaita-dark; do has "$t" && { gsettings set $k gtk-theme "$t"; break; }; done ;; esac
+    v=1
+else
+    gsettings set $k color-scheme default
+    case "$cur" in *-dark) b=\${cur%-dark} ;; *-Dark) b=\${cur%-Dark} ;; *) b= ;; esac
+    [ -n "$b" ] && { has "$b" || [ "$b" = Adwaita ]; } && gsettings set $k gtk-theme "$b"
+    v=0
+fi
+for g in gtk-3.0 gtk-4.0; do
+    f="\${XDG_CONFIG_HOME:-$HOME/.config}/$g/settings.ini"; mkdir -p "\${f%/*}"
+    [ -f "$f" ] || printf '[Settings]\n' > "$f"
+    if grep -q '^gtk-application-prefer-dark-theme' "$f"; then sed -i "s/^gtk-application-prefer-dark-theme.*/gtk-application-prefer-dark-theme=$v/" "$f"
+    else sed -i "/^\\[Settings\\]/a gtk-application-prefer-dark-theme=$v" "$f"; fi
+done
+gsettings get $k color-scheme`
+    }
+
+    // back to how LoDE is when it's new; pinned apps, keyboard layouts, terminal, wallpaper, screens and dark mode stay
+    function resetPrefs(): void {
+        settings.start = ""
+        settings.startWidth = 0
+        settings.startHeight = 0
+        settings.mouseSpeed = 0
+        settings.naturalScroll = false
+        settings.touchpadNatural = true
+        settings.tapToClick = true
+        settings.typingBlocksTouchpad = true
+        settings.repeatDelay = 600
+        settings.repeatRate = 25
+        settings.numLock = false
+        settings.pointerAccel = true
+        settings.leftHanded = false
+        settings.focusFollowsMouse = false
+        settings.rounding = 18
+        settings.gaps = 8
+        settings.blur = true
+        settings.shadows = true
+        settings.animations = true
+        settings.nightLight = false
+        settings.nightWarmth = 4500
+        settings.clock = ""
+        settings.clockSeconds = false
+        settings.clockDate = true
+        settings.appNames = true
+        settings.batteryPercent = true
+        settings.doNotDisturb = false
+        settings.notifySeconds = 5
+        settings.screenOff = 10
+        settings.sleepAfter = 0
+        settings.autostart = []
+        settings.filesApp = ""
+        save()
     }
 
     function isPinned(id: string): bool { return settings.pinned.includes(id) }
     function togglePin(id: string): void {
         settings.pinned = isPinned(id) ? settings.pinned.filter(p => p !== id) : [...settings.pinned, id]
-        file.writeAdapter()
+        save()
     }
 
     // the app entry for a window, matched several ways, since apps name their windows differently (a window called "Notes" may belong to "notes-desktop")

@@ -62,6 +62,7 @@ Singleton {
     // ---------- system.lua
     FileView { id: systemFile; path: Desk.configDir + "/system.lua"; printErrors: false; atomicWrites: true }
     Timer { id: applySoon; interval: 250; onTriggered: if (Desk.onHyprland) Hyprland.dispatch("lode.apply()") }
+    function flushNow(): void { systemFile.waitForJob(); userFile.waitForJob() }
     function lua(v: var): string { return typeof v === "string" ? JSON.stringify(v) : String(v) }
     function applySystem(): void {
         if (!p.layouts.length) p.layouts = layouts

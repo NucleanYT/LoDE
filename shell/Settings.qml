@@ -11,6 +11,7 @@ ShellRoot {
     property int page: Math.max(0, pages.findIndex(p => p[0] === (Quickshell.env("LODE_SETTINGS_PAGE") ?? "")))
     // file, name, icon, words to find it by
     readonly property var pages: [
+        ["PageGeneral", "General", "preferences-system", "general computer name hostname language locale shortcuts keys reset folder"],
         ["PageWifi", "Wi-Fi", "network-wireless", "wifi wireless internet network password connect"],
         ["PageBluetooth", "Bluetooth", "bluetooth", "bluetooth headphones earbuds pair speaker controller"],
         ["PageDisplay", "Display", "video-display", "screen monitor resolution refresh rate hz scale size night light brightness arrange"],
@@ -34,7 +35,12 @@ ShellRoot {
     }
     function go(i: int): void { page = i; scroll.contentY = 0 }
 
-    Connections { target: Quickshell; function onLastWindowClosed() { Qt.quit() } }
+    // finish saving before quitting
+    Connections { target: Quickshell; function onLastWindowClosed() { Desk.flushNow(); SetHub.flushNow(); quitSoon.start() } }
+    Timer { id: quitSoon; interval: 400; onTriggered: Qt.quit() }
+    property bool justSaved: false
+    Connections { target: Desk; function onSaved() { app.justSaved = true; savedFade.restart() } }
+    Timer { id: savedFade; interval: 1600; onTriggered: app.justSaved = false }
 
     FloatingWindow {
         id: win
@@ -50,7 +56,7 @@ ShellRoot {
             id: side
             width: 260; height: parent.height; color: "#ececf0"
             ColumnLayout {
-                anchors { fill: parent; margins: 14; topMargin: 20 }
+                anchors { fill: parent; margins: 14; topMargin: 20; bottomMargin: 44 }
                 spacing: 3
                 RowLayout {
                     Layout.leftMargin: 8; Layout.bottomMargin: 12; spacing: 10
@@ -96,6 +102,13 @@ ShellRoot {
                         Label { visible: !app.found.length; Layout.leftMargin: 12; Layout.topMargin: 6; text: "No settings match"; color: Theme.muted }
                     }
                 }
+            }
+            // the sidebar's foot: changes save by themselves
+            RowLayout {
+                anchors { left: parent.left; bottom: parent.bottom; leftMargin: 24; bottomMargin: 16 }
+                spacing: 7
+                Rectangle { implicitWidth: 8; implicitHeight: 8; radius: 4; color: app.justSaved ? "#1e8e3e" : "#b8b8bd"; Behavior on color { ColorAnimation { duration: Theme.fast } } }
+                Label { text: app.justSaved ? "Saved" : "Changes save automatically"; color: Theme.muted; font.pixelSize: 12 }
             }
         }
 

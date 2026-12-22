@@ -1,4 +1,4 @@
-# LoDE 0.2.1
+# LoDE 0.2.2
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -33,12 +33,14 @@ Right-click a taskbar button for its menu. Right-click an app in Start to pin it
 
 ## Settings
 
-Open **Settings** from Start (the gear next to the power buttons), or click the clock for Date and time. Changes apply right away. It has:
+Open **Settings** from Start (the gear next to the power buttons), or click the clock for Date and time. Changes apply right away and save by themselves. It has:
+
+- **General**: computer name, language, keyboard shortcuts, and resetting LoDE's settings
 
 - **Wi-Fi** and **Bluetooth**: turn on and off, connect, pair, forget
 - **Display**: resolution, refresh rate, size of text and apps, screen order, brightness, night light
 - **Sound**: volume, speakers and microphone, and the volume of each app
-- **Personalize**: wallpaper, dark mode for apps, rounded corners, space between windows, animations, shadows, blur
+- **Personalize**: wallpaper, dark mode for apps (it remembers your own dark theme), rounded corners, space between windows, animations, shadows, blur
 - **Start and taskbar**: where Start opens, app names, battery percentage, clock format, seconds, date, pinned apps
 - **Notifications**: do not disturb, how long pop-ups stay
 - **Power and battery**: battery, power mode, screen off and sleep when idle

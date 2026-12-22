@@ -26,6 +26,12 @@ Scope {
         }
     }
 
+    // ---------- dark mode for apps, as chosen in Settings
+    Process {
+        running: svc.p.darkApps !== ""
+        command: ["sh", "-c", Desk.darkScript(svc.p.darkApps === "on")]
+    }
+
     // ---------- night light (hyprsunset)
     Process {
         id: sunset
