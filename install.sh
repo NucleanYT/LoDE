@@ -11,6 +11,11 @@ command -v pacman >/dev/null || die "this installer is for Arch-based systems su
 PKGS=(hyprland quickshell qt6-wayland qt6-svg inter-font git grim slurp wl-clipboard hypridle hyprsunset xdg-utils pacman-contrib gcc
       brightnessctl playerctl pipewire wireplumber hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk)
 
+# a file manager and a terminal, only if there are none yet
+has() { for c in "$@"; do command -v "$c" >/dev/null && return 0; done; return 1; }
+has nautilus dolphin thunar nemo pcmanfm || PKGS+=(nautilus)
+has kitty ghostty foot alacritty konsole gnome-terminal || PKGS+=(foot)
+
 say "1/4  Installing packages (already installed ones are skipped)"
 sudo pacman -S --needed "${PKGS[@]}" || die "pacman could not install everything. Update first with: sudo pacman -Syu   then run this again."
 
@@ -56,7 +61,7 @@ if [ ! -f "$CONF/settings.json" ]; then
     pins=()
     find_app() { for id in "$@"; do for d in /usr/share/applications "$HOME/.local/share/applications" /var/lib/flatpak/exports/share/applications; do
         if [ -f "$d/$id.desktop" ]; then pins+=("\"$id\""); return; fi; done; done; }
-    find_app org.kde.dolphin org.gnome.Nautilus thunar nemo pcmanfm
+    find_app org.gnome.Nautilus org.kde.dolphin thunar nemo pcmanfm
     find_app firefox google-chrome chromium brave-browser zen librewolf
     find_app kitty com.mitchellh.ghostty foot Alacritty org.kde.konsole org.gnome.Terminal
     term=""; for t in kitty ghostty foot alacritty konsole gnome-terminal; do if command -v "$t" >/dev/null; then term=$t; break; fi; done

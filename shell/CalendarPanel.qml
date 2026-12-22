@@ -14,6 +14,7 @@ PanelWindow {
     WlrLayershell.namespace: "lode-calendar"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    screen: Desk.panelScreen ?? Quickshell.screens[0] ?? null
     exclusionMode: ExclusionMode.Ignore
     anchors { left: true; right: true; top: true; bottom: true }
     color: "transparent"

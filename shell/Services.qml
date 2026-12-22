@@ -7,10 +7,10 @@ Scope {
     id: svc
     readonly property var p: Desk.prefs
 
-    // ---------- startup apps, once per login
+    // ---------- startup apps, once per login (each login has its own Hyprland signature)
     Process {
         running: true
-        command: ["sh", "-c", "m=\"${XDG_RUNTIME_DIR:-/tmp}/lode-started\"; [ -e \"$m\" ] && exit 1; touch \"$m\""]
+        command: ["sh", "-c", "m=\"${XDG_RUNTIME_DIR:-/tmp}/lode-started-$HYPRLAND_INSTANCE_SIGNATURE\"; [ -e \"$m\" ] && exit 1; touch \"$m\""]
         onExited: code => { if (code === 0) { startApps.start(); pointer.start() } }
     }
     Timer {
@@ -26,11 +26,8 @@ Scope {
         }
     }
 
-    // ---------- dark mode for apps, as chosen in Settings
-    Process {
-        running: svc.p.darkApps !== ""
-        command: ["sh", "-c", Desk.darkScript(svc.p.darkApps === "on")]
-    }
+    // ---------- dark mode for apps, as chosen in Settings: once at the start, later changes are made by the switch itself
+    function dark(): void { if (p.darkApps !== "") Quickshell.execDetached(["sh", "-c", Desk.darkScript(p.darkApps === "on")]) }
 
     // ---------- the mouse pointer for GTK apps and the rest, once per login (Hyprland's own comes from system.lua).
     // Only once: Settings switches it itself, and doing it again here when the settings file changes would undo that.
@@ -43,9 +40,10 @@ Scope {
     // ---------- night light (hyprsunset)
     Process {
         id: sunset
+        readonly property bool want: svc.p.nightLight
         command: ["hyprsunset", "-t", String(svc.p.nightWarmth)]
-        running: svc.p.nightLight
-        onCommandChanged: if (running) { running = false; Qt.callLater(() => running = svc.p.nightLight) }
+        onWantChanged: running = want
+        onCommandChanged: if (running) { running = false; Qt.callLater(() => sunset.running = sunset.want) }
     }
 
     // ---------- screen off and sleep when idle (hypridle)
@@ -58,11 +56,11 @@ Scope {
     }
     FileView { id: idleFile; path: Desk.configDir + "/hypridle.conf"; printErrors: false; atomicWrites: true }
     onIdleConfChanged: restartIdle.restart()
-    Timer { id: restartIdle; interval: 400; onTriggered: { idleFile.setText(svc.idleConf); idle.running = false; Qt.callLater(() => idle.running = svc.p.screenOff > 0 || svc.p.sleepAfter > 0) } }
+    Timer { id: restartIdle; interval: 400; onTriggered: { idleFile.setText(svc.idleConf); idleFile.waitForJob(); idle.running = false; Qt.callLater(() => idle.running = svc.p.screenOff > 0 || svc.p.sleepAfter > 0) } }
     Process {
         id: idle
         command: ["hypridle", "-c", Desk.configDir + "/hypridle.conf"]
         running: false
     }
-    Component.onCompleted: restartIdle.restart()
+    Component.onCompleted: { restartIdle.restart(); sunset.running = sunset.want; dark() }
 }

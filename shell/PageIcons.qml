@@ -23,13 +23,14 @@ ColumnLayout {
         p.iconTheme = theme; Desk.save()
         pg.applying = theme
         Desk.flushNow()     // saved before the taskbar restarts and reads it
-        SetHub.sh("sh " + tool + " apply " + SetHub.quote(theme) + " " + (Theme.dark ? "dark" : "light"), () => { pg.applying = ""; SetHub.applySystem() })
+        SetHub.sh("sh " + tool + " apply " + SetHub.quote(theme) + " auto", () => { pg.applying = ""; SetHub.applySystem() })
     }
 
     // ---------- gnome-look.org: category 132 is "Full Icon Themes"
     property var store: []
     property string sort: "down"        // down: most downloaded, high: best rated, new: newest
     property int pageNo: 0
+    property int asked: 0
     property bool more: false
     property string storeState: ""      // "", "loading", "error"
     property var busy: ({})             // item id -> what it is doing ("Installing…")
@@ -42,9 +43,11 @@ ColumnLayout {
     function fetch(again: bool): void {
         if (!again) { pageNo = 0; store = [] }
         storeState = "loading"
+        const mine = ++asked        // an older, slower answer must not end up in a newer list
         const url = "https://api.gnome-look.org/ocs/v1/content/data?format=json&categories=132&pagesize=12"
             + "&sortmode=" + sort + "&page=" + pageNo + (search.text.trim() ? "&search=" + encodeURIComponent(search.text.trim()) : "")
         SetHub.sh("curl -fsSL -m 25 " + SetHub.quote(url), (o, code) => {
+            if (mine !== pg.asked) return
             let d = null
             try { d = JSON.parse(o) } catch (e) {}
             if (code !== 0 || !d || d.status !== "ok") { pg.storeState = "error"; return }
@@ -83,7 +86,7 @@ ColumnLayout {
     SetGroup {
         SetRow {
             text: "Icons in use"; hint: pg.applying ? "Switching to " + pg.applying + "… the taskbar comes back in a moment" : pg.inUse
-            icon: "preferences-desktop-icons"
+            glyph: "shapes"
         }
         SetPick {
             text: "Icon themes on this computer"; hint: pg.installed.length + " installed"

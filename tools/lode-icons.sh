@@ -3,8 +3,8 @@
 #   lode-icons.sh list                 every icon theme on this computer, one per line
 #   lode-icons.sh install URL [NAME]   download a theme (a gnome-look file), unpack it and copy every icon theme
 #                                      inside into ~/.local/share/icons; prints "installed: <theme>" per theme
-#   lode-icons.sh apply THEME [dark]   use it now: for the taskbar and Start (which restart for it) and for apps;
-#                                      with "dark", apps get the theme's dark version if it has one
+#   lode-icons.sh apply THEME [dark|light|auto]   use it now: for the taskbar and Start (which restart for it) and for apps;
+#                                      with "dark", apps get the theme's dark version if it has one; "auto" follows the apps' dark mode
 set -u
 ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -65,6 +65,7 @@ apply)
     where "$theme" >/dev/null || { echo "error: $theme is not installed"; exit 1; }
     # apps: the dark version of the theme in dark mode, when there is one
     app=$theme
+    if [ "$mode" = auto ]; then case "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" in *dark*) mode=dark ;; esac; fi
     if [ "$mode" = dark ]; then for v in "$theme-dark" "$theme-Dark" "$theme-Night"; do where "$v" >/dev/null && { app=$v; break; }; done; fi
     gsettings set org.gnome.desktop.interface icon-theme "$app" 2>/dev/null
     for v in 3.0 4.0; do

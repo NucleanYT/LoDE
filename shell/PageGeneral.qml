@@ -11,6 +11,7 @@ ColumnLayout {
     property var langs: []
     property string problem: ""
     property bool resetAsk: false
+    property var hadLook: []
 
     function load(): void {
         SetHub.sh("cat /etc/hostname 2>/dev/null || uname -n", o => { pg.host = o.trim(); name.text = pg.host })
@@ -86,13 +87,14 @@ ColumnLayout {
         }
         SetRow {
             text: "Reset LoDE's settings"
-            hint: pg.resetAsk ? "Click again to reset. Your pinned apps, keyboard layouts, wallpaper and screens stay." : "Back to how LoDE looks and works when it's new"
+            hint: pg.resetAsk ? "Click again to reset. Your pinned apps, keyboard layouts, wallpaper, screens and dark mode stay." : "Back to how LoDE looks and works when it's new"
             SetButton { visible: pg.resetAsk; text: "Cancel"; onClicked: pg.resetAsk = false }
             SetButton {
                 text: pg.resetAsk ? "Reset" : "Reset…"; strong: pg.resetAsk
                 onClicked: {
                     if (!pg.resetAsk) { pg.resetAsk = true; return }
                     pg.resetAsk = false
+                    pg.hadLook = [pg.p.cursorTheme, pg.p.cursorSize, pg.p.iconTheme]
                     Desk.resetPrefs()
                     resetDone.start()
                 }
@@ -100,5 +102,13 @@ ColumnLayout {
         }
     }
     // then write Hyprland's part to match
-    Timer { id: resetDone; interval: 300; onTriggered: SetHub.applySystem() }
+    Timer {
+        id: resetDone; interval: 300
+        onTriggered: {
+            SetHub.applySystem()
+            const tools = "sh " + SetHub.quote(Quickshell.shellDir + "/../tools/"), p = pg.p
+            if (pg.hadLook[0] !== p.cursorTheme || pg.hadLook[1] !== p.cursorSize) SetHub.sh(tools.slice(0, -1) + "lode-cursor.sh' apply " + SetHub.quote(p.cursorTheme) + " " + p.cursorSize)
+            if (pg.hadLook[2] !== p.iconTheme) { Desk.flushNow(); SetHub.sh(tools.slice(0, -1) + "lode-icons.sh' apply " + SetHub.quote(p.iconTheme) + " auto") }
+        }
+    }
 }

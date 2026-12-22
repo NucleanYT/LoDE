@@ -31,7 +31,8 @@ Singleton {
     // run a script in a terminal window, and keep it open at the end so the result can be read
     function inTerminal(script: string): void {
         Quickshell.execDetached(["sh", "-c", `for c in "$2" kitty foot alacritty ghostty konsole gnome-terminal xterm; do [ -n "$c" ] && command -v "$c" >/dev/null && break; done
-            run="$1; echo; printf 'Press Enter to close. '; read x"
+            run="( $1
+); echo; printf 'Press Enter to close. '; read x"
             case "$c" in gnome-terminal) exec gnome-terminal -- sh -c "$run" ;; *) exec "$c" -e sh -c "$run" ;; esac`, "lode", script, Desk.prefs.terminal ?? ""])
     }
     function quote(s: string): string { return "'" + String(s).replace(/'/g, "'\\''") + "'" }
@@ -84,7 +85,7 @@ Singleton {
             "})"
         ]
         for (const [name, m] of Object.entries(p.monitors ?? {}))
-            L.push(`hl.monitor({ output = ${lua(name)}, mode = ${lua(m.mode ?? "preferred")}, position = ${lua(m.x !== undefined ? m.x + "x" + m.y : "auto")}, scale = ${lua(m.scale ?? "auto")} })`)
+            L.push(`hl.monitor({ output = ${lua(name)}, mode = ${lua(m.mode ?? "preferred")}, position = ${lua(m.x !== undefined ? m.x + "x" + m.y : "auto")}, scale = ${lua(m.scale ?? "auto")}${m.transform ? ", transform = " + m.transform : ""} })`)
         const files = p.filesApp ? DesktopEntries.applications.values.find(a => a.id === p.filesApp) : null
         if (files) L.push(`lode.files = ${lua(files.execString.replace(/\s*%[a-zA-Z]/g, ""))}`)
         if (p.terminal) L.push(`lode.terminal = ${lua(p.terminal)}`)

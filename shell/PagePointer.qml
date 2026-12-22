@@ -27,6 +27,7 @@ ColumnLayout {
     property var store: []
     property string sort: "down"        // down: most downloaded, high: best rated, new: newest
     property int pageNo: 0
+    property int asked: 0
     property bool more: false
     property string storeState: ""      // "", "loading", "error"
     property var busy: ({})             // item id -> what it is doing ("Installing…")
@@ -39,9 +40,11 @@ ColumnLayout {
     function fetch(again: bool): void {
         if (!again) { pageNo = 0; store = [] }
         storeState = "loading"
+        const mine = ++asked        // an older, slower answer must not end up in a newer list
         const url = "https://api.gnome-look.org/ocs/v1/content/data?format=json&categories=107&pagesize=12"
             + "&sortmode=" + sort + "&page=" + pageNo + (search.text.trim() ? "&search=" + encodeURIComponent(search.text.trim()) : "")
         SetHub.sh("curl -fsSL -m 25 " + SetHub.quote(url), (o, code) => {
+            if (mine !== pg.asked) return
             let d = null
             try { d = JSON.parse(o) } catch (e) {}
             if (code !== 0 || !d || d.status !== "ok") { pg.storeState = "error"; return }
@@ -79,7 +82,7 @@ ColumnLayout {
     SetGroup {
         SetRow {
             text: "Pointer in use"; hint: pg.inUse
-            icon: "input-mouse"
+            glyph: "pointer"
         }
         SetRow {
             text: "Size"

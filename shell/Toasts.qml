@@ -55,6 +55,10 @@ PanelWindow {
                           critical: n.urgency === NotificationUrgency.Critical,
                           ms: n.expireTimeout > 0 ? n.expireTimeout : Desk.prefs.notifySeconds * 1000 })   // apps give milliseconds
             root.copy(key)
+            // a flood of notifications would cover the screen: past five, the oldest one makes room
+            const up = []
+            for (let i = 0; i < rows.count; i++) if (!rows.get(i).leaving && !rows.get(i).critical) up.push(rows.get(i).key)
+            for (const k of up.slice(0, Math.max(0, up.length - 5))) root.live[k] ? root.live[k].expire() : root.leave(k)
             // an app can update a notification it already sent
             for (const s of ["summaryChanged", "bodyChanged", "imageChanged", "appIconChanged"]) n[s].connect(() => root.copy(key))
             n.closed.connect(() => root.leave(key))

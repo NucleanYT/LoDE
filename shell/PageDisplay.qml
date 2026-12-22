@@ -25,16 +25,16 @@ ColumnLayout {
         // what to go back to: the saved settings, or else exactly how the screens are now, so going back also works without logging out
         const saved = p.monitors ?? {}
         before = Object.keys(saved).length ? JSON.parse(JSON.stringify(saved))
-            : Object.fromEntries(screens.filter(s => !s.disabled).map(s => [s.name, { mode: modeOf(s), scale: s.scale, x: s.x, y: s.y }]))
+            : Object.fromEntries(screens.filter(s => !s.disabled).map(s => [s.name, { mode: modeOf(s), scale: s.scale, x: s.x, y: s.y, transform: s.transform ?? 0 }]))
         const list = (order ?? [...screens].filter(s => !s.disabled).sort((a, b) => a.x - b.x).map(s => s.name))
         const out = {}
         let x = 0
         for (const n of list) {
             const s = screens.find(s => s.name === n)
-            const m = Object.assign({ mode: modeOf(s), scale: s.scale }, (p.monitors ?? {})[n] ?? {}, n === name ? what : {})
+            const m = Object.assign({ mode: modeOf(s), scale: s.scale, transform: s.transform ?? 0 }, (p.monitors ?? {})[n] ?? {}, n === name ? what : {})
             const [w, h] = res(m.mode).split("x").map(Number)
             m.x = x; m.y = 0
-            x += Math.round(w / m.scale)
+            x += Math.round((m.transform % 2 ? h : w) / m.scale)      // turned screens are as wide as they are high
             out[n] = m
         }
         p.monitors = out
@@ -48,6 +48,8 @@ ColumnLayout {
         p.monitors = before ?? {}; before = null
         SetHub.applySystem(); reload.restart()
     }
+    // leaving the page or closing Settings without pressing Keep goes back too
+    Component.onDestruction: if (countdown > 0) undo()
     Timer { id: tick; interval: 1000; repeat: true; onTriggered: if (--pg.countdown <= 0) pg.undo() }
     Timer { id: reload; interval: 1500; onTriggered: pg.load() }
 

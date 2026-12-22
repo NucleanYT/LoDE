@@ -40,7 +40,7 @@ ColumnLayout {
     SetGroup {
         heading: "Apps and system"
         SetRow {
-            icon: "system-software-update"
+            glyph: "update"
             text: pg.system === null ? "Checking…" : pg.total === 0 ? "Everything is up to date" : pg.total + (pg.total === 1 ? " update" : " updates") + " ready"
             hint: pg.system === null ? "" : [pg.system.length ? pg.system.length + " from Arch" : "", pg.aur.length ? pg.aur.length + " from the AUR" : ""].filter(x => x).join(" · ")
             SetButton { text: pg.showList ? "Hide list" : "Show list"; visible: pg.total > 0; onClicked: pg.showList = !pg.showList }
@@ -69,7 +69,7 @@ ColumnLayout {
     SetGroup {
         heading: "LoDE"
         SetRow {
-            icon: "preferences-desktop"
+            glyph: "taskbar"
             text: pg.latest === "" ? "LoDE " + Theme.version : pg.lodeNew ? "LoDE " + pg.latest + " is out" : "LoDE is up to date"
             hint: !pg.asked ? "Checking GitHub…" : pg.latest === "" ? "Couldn't reach GitHub to check for a newer LoDE" : "You have " + Theme.version + " · from github.com/" + pg.repo
             SetButton {

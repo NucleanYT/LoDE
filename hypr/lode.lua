@@ -4,6 +4,7 @@
 local home   = os.getenv("HOME")
 local shell  = os.getenv("LODE_SHELL") or (home .. "/.local/share/lode/shell")
 local ipc    = "qs -p '" .. shell .. "' ipc call lode "
+local conf   = (os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")) .. "/lode"
 local GAP    = 8
 local HIDDEN = "special:lode-minimized"
 
@@ -74,7 +75,7 @@ hl.animation({ leaf = "workspaces",  enabled = true, speed = 3.5, bezier = "lode
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 2.5, bezier = "lode", style = "fade" })
 
 hl.layer_rule({ name = "lode-shell", match = { namespace = "lode-.*" }, no_anim = true })
-hl.layer_rule({ name = "lode-blur",  match = { namespace = "lode-(bar|start|toasts)" }, blur = true, ignore_alpha = 0.5 })
+hl.layer_rule({ name = "lode-blur",  match = { namespace = "lode-(bar|start|quick|calendar|toasts)" }, blur = true, ignore_alpha = 0.5 })
 
 ---------------- windows float, like on Windows ----------------
 hl.window_rule({ name = "lode-float", match = { class = ".*" }, float = true, center = true })
@@ -160,6 +161,11 @@ local function area(m)      -- usable screen space, in logical pixels
            w / m.scale - r.left - r.right - 2 * GAP, h / m.scale - r.top - r.bottom - 2 * GAP
 end
 
+-- out of maximised, or out of F11's full screen (Hyprland's 2)
+local function unfill(w)
+    hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = w.fullscreen >= 2 and "fullscreen" or "maximized", action = "unset" }))
+end
+
 local before = {}           -- size and place before a snap
 
 local function snap(side)
@@ -169,7 +175,7 @@ local function snap(side)
         hl.dispatch(hl.dsp.window.move({ window = w, direction = side }))
         return
     end
-    if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" })) end
+    if w.fullscreen ~= 0 then unfill(w) end
     if not before[w.address] then before[w.address] = { w.at.x, w.at.y, w.size.x, w.size.y } end
     local x, y, W, H = area(w.monitor)
     local half = math.floor((W - GAP) / 2)
@@ -183,12 +189,12 @@ local function maximize()
     if w then hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "set" })) end
 end
 
-local function down()       -- maximised -> snapped -> normal -> minimised
+local function down()       -- full screen or maximised -> snapped -> normal -> minimised
     local w = hl.get_active_window()
     if not w then return end
     local b = before[w.address]
     if w.fullscreen ~= 0 then
-        hl.dispatch(hl.dsp.window.fullscreen({ window = w, mode = "maximized", action = "unset" }))
+        unfill(w)
     elseif b then
         hl.dispatch(hl.dsp.window.resize({ window = w, x = b[3], y = b[4] }))
         hl.dispatch(hl.dsp.window.move({ window = w, x = b[1], y = b[2] }))
@@ -252,6 +258,7 @@ lode.tiling = false
 lode.app_minimize = true      -- the plugin that makes the minimise button inside apps work (see plugin/)
 local started = false
 hl.on("hyprland.start", function()
+    hl.exec_cmd("rm -f '" .. (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/lode/minimize-events'")   -- a fresh list every login
     started = true
     if lode.app_minimize then hl.exec_cmd("sh '" .. shell .. "/../plugin/lode-plugin.sh'") end
 end)
@@ -267,16 +274,26 @@ function lode.set_tiling(on)
 end
 
 ---------------- keyboard and mouse from the Settings app ----------------
-local system = home .. "/.config/lode/system.lua"
+local system = conf .. "/system.lua"
 local function load_system()
     local f = io.open(system)
     if f then f:close(); dofile(system) end
 end
-function lode.apply() load_system() return hl.dsp.no_op() end
-function lode.screen(on) return hl.dsp.dpms({ action = on and "on" or "off" }) end   -- for turning the screen off when idle   -- Settings calls this to apply changes right away
+local user = conf .. "/user.lua"
+-- Settings calls this to apply a change right away. user.lua then runs again, so your own values keep the last word;
+-- its keys, events and programs are left out this time, or they would be there twice.
+function lode.apply()
+    started = true
+    load_system()
+    local nothing = function() end
+    local quiet = setmetatable({ bind = nothing, unbind = nothing, on = nothing, exec_cmd = nothing, dispatch = nothing, timer = nothing }, { __index = hl })
+    local run = loadfile(user, "t", setmetatable({ hl = quiet }, { __index = _G, __newindex = _G }))
+    if run then pcall(run) end
+    return hl.dsp.no_op()
+end
+function lode.screen(on) return hl.dsp.dpms({ action = on and "on" or "off" }) end   -- for turning the screen off when idle
 load_system()
 
 ---------------- your own settings ----------------
-local user = home .. "/.config/lode/user.lua"
 local f = io.open(user)
 if f then f:close(); dofile(user) end

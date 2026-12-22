@@ -24,16 +24,12 @@ ColumnLayout {
         if (n.known || open(n)) n.connect()
         else asking = n
     }
-    function bars(n: var): string {
-        const s = n.signalStrength
-        return "network-wireless-signal-" + (s > 0.75 ? "excellent" : s > 0.5 ? "good" : s > 0.25 ? "ok" : "weak")
-    }
 
     SetTitle { text: "Wi-Fi" }
     SetGroup {
         SetRow {
             text: "Wi-Fi"
-            icon: "network-wireless"
+            glyph: Networking.wifiEnabled ? "wifi" : "wifi-off"
             hint: !pg.wifi ? "No Wi-Fi adapter found" : !Networking.wifiHardwareEnabled ? "Turned off by a switch or airplane mode on this computer"
                 : !Networking.wifiEnabled ? "Off" : pg.now ? "Connected to " + pg.now.name : "Not connected"
             SetToggle { enabled: !!pg.wifi && Networking.wifiHardwareEnabled; on: Networking.wifiEnabled; onFlipped: v => Networking.wifiEnabled = v }
@@ -58,7 +54,7 @@ ColumnLayout {
                     }
                 }
                 SetRow {
-                    icon: pg.bars(net.modelData)
+                    glyph: "wifi"; glyphOpacity: 0.3 + 0.7 * net.modelData.signalStrength     // paler: weaker
                     text: net.modelData.name
                     hint: [net.modelData.state === ConnectionState.Connecting ? "Connecting…" : net.modelData.state === ConnectionState.Disconnecting ? "Disconnecting…"
                         : net.modelData.connected ? "Connected" : net.modelData.known ? "Saved" : "",
@@ -92,7 +88,7 @@ ColumnLayout {
             model: pg.wired
             SetRow {
                 required property var modelData
-                icon: "network-wired"
+                glyph: "cable"
                 text: "Ethernet (" + modelData.name + ")"
                 hint: modelData.connected ? "Connected" + (modelData.address ? " · " + modelData.address : "") : "No cable plugged in"
             }

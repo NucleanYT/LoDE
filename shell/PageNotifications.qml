@@ -10,7 +10,7 @@ ColumnLayout {
     SetGroup {
         SetRow {
             text: "Do not disturb"
-            icon: "notifications-disabled"
+            glyph: "bell-off"
             hint: "Hide notification pop-ups. Urgent ones, like a low battery, still show."
             SetToggle { on: pg.p.doNotDisturb; onFlipped: v => { pg.p.doNotDisturb = v; Desk.save() } }
         }

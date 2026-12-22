@@ -2,6 +2,8 @@
 //@ pragma AppId lode-settings
 // LoDE Settings: its own window. Each page is its own file, so one page that can't load never breaks the others.
 import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 
@@ -9,24 +11,24 @@ ShellRoot {
     id: app
     // LODE_SETTINGS_PAGE=PageTime opens Settings on that page
     property int page: Math.max(0, pages.findIndex(p => p[0] === (Quickshell.env("LODE_SETTINGS_PAGE") ?? "")))
-    // file, name, icon, words to find it by
+    // file, name, symbol (in assets), words to find it by
     readonly property var pages: [
-        ["PageGeneral", "General", "preferences-system", "general computer name hostname language locale shortcuts keys reset folder"],
-        ["PageWifi", "Wi-Fi", "network-wireless", "wifi wireless internet network password connect"],
+        ["PageGeneral", "General", "settings", "general computer name hostname language locale shortcuts keys reset folder"],
+        ["PageWifi", "Wi-Fi", "wifi", "wifi wireless internet network password connect"],
         ["PageBluetooth", "Bluetooth", "bluetooth", "bluetooth headphones earbuds pair speaker controller"],
-        ["PageDisplay", "Display", "video-display", "screen monitor resolution refresh rate hz scale size night light brightness arrange"],
-        ["PageSound", "Sound", "audio-volume-high", "volume speakers headphones microphone mic input output mute apps mixer"],
-        ["PagePersonalize", "Personalize", "preferences-desktop-wallpaper", "wallpaper background dark mode theme corners round gaps blur animations shadows"],
-        ["PageTaskbar", "Start and taskbar", "preferences-desktop", "start menu taskbar dark mode black pinned pin clock seconds date battery percentage app names size"],
-        ["PageNotifications", "Notifications", "preferences-desktop-notification", "notifications do not disturb popups alerts"],
+        ["PageDisplay", "Display", "display", "screen monitor resolution refresh rate hz scale size night light brightness arrange"],
+        ["PageSound", "Sound", "volume", "volume speakers headphones microphone mic input output mute apps mixer"],
+        ["PagePersonalize", "Personalize", "picture", "wallpaper background dark mode theme corners round gaps blur animations shadows"],
+        ["PageTaskbar", "Start and taskbar", "taskbar", "start menu taskbar dark mode black pinned pin clock seconds date battery percentage app names size"],
+        ["PageNotifications", "Notifications", "bell", "notifications do not disturb popups alerts"],
         ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
-        ["PageIcons", "Icons", "preferences-desktop-icons", "icons icon theme app icons colloid papirus look style gnome-look download"],
-        ["PagePointer", "Mouse pointer", "input-mouse", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
-        ["PageKeyboard", "Keyboard and mouse", "input-keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
-        ["PageApps", "Apps", "applications-other", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
-        ["PageTime", "Date and time", "preferences-system-time", "date time timezone time zone clock 24-hour 12-hour automatic calendar week monday sunday"],
-        ["PageUpdates", "Updates", "system-software-update", "updates update upgrade pacman yay aur packages new version lode github"],
-        ["PageAbout", "About", "help-about", "about version computer name processor cpu memory ram graphics gpu disk system"]
+        ["PageIcons", "Icons", "shapes", "icons icon theme app icons colloid papirus look style gnome-look download"],
+        ["PagePointer", "Mouse pointer", "pointer", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
+        ["PageKeyboard", "Keyboard and mouse", "keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
+        ["PageApps", "Apps", "grid", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
+        ["PageTime", "Date and time", "clock", "date time timezone time zone clock 24-hour 12-hour automatic calendar week monday sunday"],
+        ["PageUpdates", "Updates", "update", "updates update upgrade pacman yay aur packages new version lode github"],
+        ["PageAbout", "About", "info", "about version computer name processor cpu memory ram graphics gpu disk system"]
     ]
     readonly property var found: {
         const w = search.text.toLowerCase().split(/\s+/).filter(x => x)
@@ -38,8 +40,18 @@ ShellRoot {
     function go(i: int): void { page = i; scroll.contentY = 0 }
 
     // finish saving before quitting
-    Connections { target: Quickshell; function onLastWindowClosed() { Desk.flushNow(); SetHub.flushNow(); quitSoon.start() } }
+    Connections { target: Quickshell; function onLastWindowClosed() { pageLoader.active = false; Desk.flushNow(); SetHub.flushNow(); quitSoon.start() } }
     Timer { id: quitSoon; interval: 400; onTriggered: Qt.quit() }
+    // tools/lode-settings.sh calls this when Settings is open already
+    IpcHandler {
+        target: "settings"
+        function open(name: string): void {
+            const i = app.pages.findIndex(p => p[0] === name)
+            if (i >= 0) { search.text = ""; app.go(i) }
+            const me = ToplevelManager.toplevels.values.find(t => t.appId === "lode-settings")
+            if (me) Desk.show(me)
+        }
+    }
     property bool justSaved: false
     Connections { target: Desk; function onSaved() { app.justSaved = true; savedFade.restart() } }
     Timer { id: savedFade; interval: 1600; onTriggered: app.justSaved = false }
@@ -98,7 +110,7 @@ ShellRoot {
                                 color: on ? Theme.tone("white") : m.containsMouse ? Theme.tone("#dfdfe4") : Theme.clear
                                 border { width: on ? 1 : 0; color: Theme.tone("#dcdce1") }
                                 Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                AppIcon { x: 12; anchors.verticalCenter: parent.verticalCenter; width: 22; height: 22; icon: app.pages[item.modelData][2]; name: app.pages[item.modelData][1] }
+                                Image { x: 13; anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; sourceSize: Qt.size(40, 40); source: Theme.asset(app.pages[item.modelData][2] + ".svg") }
                                 Label { x: 44; anchors.verticalCenter: parent.verticalCenter; text: app.pages[item.modelData][1]; font.weight: item.on ? Font.DemiBold : Font.Normal }
                                 MouseArea { id: m; anchors.fill: parent; hoverEnabled: true; onClicked: app.go(item.modelData) }
                             }

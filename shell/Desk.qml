@@ -11,6 +11,9 @@ Singleton {
     // the taskbar, Start, panels, notifications and Settings: their own switch, and until it is used they go along with the apps
     readonly property bool darkShell: (settings.darkShell || settings.darkApps) === "on"
     Binding { target: Theme; property: "dark"; value: root.darkShell }
+    // the screen that Start, quick settings and the calendar open on: the one whose taskbar was clicked, or the one in use
+    property var panelScreen: null
+    function screenInUse(): var { return Quickshell.screens.find(s => s.name === (Hyprland.focusedMonitor?.name ?? "")) ?? panelScreen }
     property bool quickOpen: false        // quick settings, next to the clock
     property bool calendarOpen: false     // the calendar, from the clock
     // one panel at a time
@@ -24,16 +27,15 @@ Singleton {
     readonly property var prefs: settings     // every setting, for the Settings app
     // ---- saving: every change saves itself shortly after; changes made close together are saved once
     signal saved
-    property double lastWrite: 0
     property bool reading: false
     Timer { id: saveSoon; interval: 250; onTriggered: root.flush() }
     function save(): void { saveSoon.restart() }
-    function flush(): void { saveSoon.stop(); lastWrite = Date.now(); file.writeAdapter() }
+    function flush(): void { saveSoon.stop(); file.writeAdapter() }
     function flushNow(): void { if (saveSoon.running) flush(); file.waitForJob() }
 
     // "night", "ridge", "wind", or the full path of your own picture.
     readonly property var wallpapers: ["night", "ridge", "wind", "aurora", "peaks", "tide", "forest", "orbit", "silk"]
-    readonly property string wallpaperUrl: settings.wallpaper.startsWith("/") ? "file://" + settings.wallpaper : Theme.asset("wallpapers/" + (wallpapers.includes(settings.wallpaper) ? settings.wallpaper : "night") + ".jpg")
+    readonly property string wallpaperUrl: settings.wallpaper.startsWith("/") ? "file://" + settings.wallpaper.split("/").map(encodeURIComponent).join("/") : Theme.asset("wallpapers/" + (wallpapers.includes(settings.wallpaper) ? settings.wallpaper : "night") + ".jpg")
     function nextWallpaper(): void {
         settings.wallpaper = wallpapers[(wallpapers.indexOf(settings.wallpaper || "night") + 1) % wallpapers.length]
         save()
@@ -42,12 +44,8 @@ Singleton {
     FileView {
         id: file
         path: root.configDir + "/settings.json"
-        watchChanges: true
         blockLoading: true
         printErrors: false
-        // another program (Settings, or the taskbar) saved: read it again, but never because of our own save,
-        // which could undo a change made a moment after it
-        onFileChanged: if (Date.now() - root.lastWrite > 1500 && !saveSoon.running) { root.reading = true; reload() }
         onLoaded: root.reading = false
         onAdapterUpdated: if (!root.reading) root.save()
         onSaved: root.saved()
@@ -109,6 +107,23 @@ Singleton {
         }
     }
 
+    // Settings and the taskbar are two programs that share settings.json. When the file changes, compare it with what this
+    // one has: the same means it was our own save; different means the other one saved, so read it again.
+    FileView {
+        id: peek
+        path: file.path
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            if (saveSoon.running) return        // a change of our own is about to be saved
+            let d
+            try { d = JSON.parse(text()) } catch (e) { return }
+            const flat = v => JSON.stringify(v && typeof v === "object" && v.length !== undefined ? [...v] : v)
+            if (Object.keys(d).some(k => settings[k] !== undefined && flat(settings[k]) !== flat(d[k]))) { root.reading = true; file.reload() }
+        }
+    }
+
     // ---- dark mode for apps: the colour preference GTK 4, libadwaita, Firefox and Chrome follow, plus the GTK 3 theme
     // Turning it off keeps the theme's name, so turning it back on returns to the same dark theme.
     function darkScript(on: bool): string {
@@ -153,6 +168,10 @@ gsettings get $k color-scheme`
         settings.leftHanded = false
         settings.focusFollowsMouse = false
         settings.tiling = false
+        settings.appMinimize = true
+        settings.cursorTheme = "Lona"
+        settings.cursorSize = 24
+        settings.iconTheme = "Colloid-Grey"
         settings.rounding = 18
         settings.gaps = 8
         settings.blur = true
@@ -198,7 +217,9 @@ gsettings get $k color-scheme`
 
     function launch(entry: var): void {
         if (!entry) return
-        if (entry.runInTerminal) Quickshell.execDetached({ command: [settings.terminal || "xterm", "-e", ...entry.command], workingDirectory: entry.workingDirectory })
+        if (entry.runInTerminal) Quickshell.execDetached({ workingDirectory: entry.workingDirectory, command: ["sh", "-c",
+            `for t in "$0" kitty foot alacritty ghostty konsole gnome-terminal xterm; do [ -n "$t" ] && command -v "$t" >/dev/null && break; done
+             case "$t" in *gnome-terminal) exec "$t" -- "$@" ;; *) exec "$t" -e "$@" ;; esac`, settings.terminal, ...entry.command] })
         else entry.execute()
     }
 
@@ -226,7 +247,7 @@ gsettings get $k color-scheme`
     }
 
     function openSettings(page: string): void {
-        Quickshell.execDetached(["sh", "-c", 'LODE_SETTINGS_PAGE="$1" exec qs -n -p "$2"', "lode", page ?? "", Quickshell.shellPath("Settings.qml")])
+        Quickshell.execDetached(["sh", Quickshell.shellDir + "/../tools/lode-settings.sh", page ?? ""])
     }
 
     function power(what: string): void {

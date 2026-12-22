@@ -27,7 +27,7 @@ Singleton {
     })
     function tone(c: string): color { return dark ? (darkTones[c] ?? c) : c }
     readonly property string font: "Inter"
-    readonly property string version: "0.2.6"
+    readonly property string version: "0.2.7"
     readonly property int fast: 160
     readonly property int slow: 260
     readonly property list<real> curve: [0.2, 0.85, 0.25, 1, 1, 1]

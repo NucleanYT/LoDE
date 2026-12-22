@@ -27,7 +27,7 @@ ColumnLayout {
         visible: pg.laptop
         heading: "Battery"
         SetRow {
-            icon: pg.bat?.iconName ?? "battery"
+            glyph: "battery"
             text: Math.round((pg.bat?.percentage ?? 0) * 100) + "%"
             hint: pg.bat?.state === UPowerDeviceState.Charging ? "Charging" + (pg.bat.timeToFull ? ", full in " + pg.time(pg.bat.timeToFull) : "")
                 : pg.bat?.state === UPowerDeviceState.FullyCharged ? "Fully charged"

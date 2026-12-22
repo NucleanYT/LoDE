@@ -24,7 +24,7 @@ ColumnLayout {
         heading: "Output"
         SetRow {
             text: "Volume"
-            icon: "audio-volume-high"
+            glyph: pg.out?.audio.muted ? "mute" : "volume"
             hint: pg.out ? pg.pct(pg.out) : "No speakers or headphones found"
             SetSlider { enabled: !!pg.out; value: pg.out?.audio.volume ?? 0; onMoved: v => { pg.out.audio.volume = v; pg.out.audio.muted = false } }
             SetToggle { enabled: !!pg.out; on: !(pg.out?.audio.muted ?? false); onFlipped: v => pg.out.audio.muted = !v }
@@ -43,7 +43,7 @@ ColumnLayout {
         heading: "Input"
         SetRow {
             text: "Microphone"
-            icon: "audio-input-microphone"
+            glyph: "mic"
             hint: pg.mic ? pg.pct(pg.mic) : "No microphone found"
             SetSlider { enabled: !!pg.mic; value: pg.mic?.audio.volume ?? 0; onMoved: v => { pg.mic.audio.volume = v; pg.mic.audio.muted = false } }
             SetToggle { enabled: !!pg.mic; on: !(pg.mic?.audio.muted ?? false); onFlipped: v => pg.mic.audio.muted = !v }

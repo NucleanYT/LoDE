@@ -43,10 +43,10 @@ ShellRoot {
 
     IpcHandler {
         target: "lode"
-        function start(): void { Desk.startOpen = !Desk.startOpen }
+        function start(): void { Desk.panelScreen = Desk.screenInUse(); Desk.startOpen = !Desk.startOpen }
         function close(): void { Desk.startOpen = false; Desk.quickOpen = false; Desk.calendarOpen = false }
-        function calendar(): void { Desk.calendarOpen = !Desk.calendarOpen }
-        function quick(): void { Desk.quickOpen = !Desk.quickOpen }
+        function calendar(): void { Desk.panelScreen = Desk.screenInUse(); Desk.calendarOpen = !Desk.calendarOpen }
+        function quick(): void { Desk.panelScreen = Desk.screenInUse(); Desk.quickOpen = !Desk.quickOpen }
         function wallpaper(): void { Desk.nextWallpaper() }
         // Win + T: tiling on or off, saved and applied through system.lua
         function tiling(): void {

@@ -16,6 +16,8 @@ PanelWindow {
     exclusiveZone: 52
     color: "transparent"
 
+    readonly property bool panelHere: (Desk.panelScreen ?? Quickshell.screens[0]) === screen      // Start and the panels are on this screen
+
     // Pinned apps that have no window yet, followed by every open window.
     readonly property var windows: ToplevelManager.toplevels.values
     readonly property var openIds: windows.map(w => Desk.entryFor(w.appId)?.id ?? w.appId)
@@ -34,8 +36,8 @@ PanelWindow {
 
             Tile {
                 Layout.preferredWidth: 46; Layout.preferredHeight: 38
-                on: Desk.startOpen
-                onClicked: Desk.startOpen = !Desk.startOpen
+                on: Desk.startOpen && bar.panelHere
+                onClicked: { Desk.panelScreen = bar.screen; Desk.startOpen = !Desk.startOpen }
                 Image { anchors.centerIn: parent; width: 25; height: 25; sourceSize: Qt.size(50, 50); source: Theme.asset("logo-dark.svg") }
             }
 
@@ -119,9 +121,10 @@ PanelWindow {
                 readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
                 readonly property var bat: UPower.displayDevice
                 Layout.preferredWidth: quickRow.implicitWidth + 22; Layout.preferredHeight: 38
-                on: Desk.quickOpen
-                onClicked: Desk.quickOpen = !Desk.quickOpen
-                mouse.onWheel: w => { if (audio) { audio.volume = Math.max(0, Math.min(1, audio.volume + (w.angleDelta.y > 0 ? 0.05 : -0.05))); audio.muted = false } }
+                on: Desk.quickOpen && bar.panelHere
+                onClicked: { Desk.panelScreen = bar.screen; Desk.quickOpen = !Desk.quickOpen }
+                // 5% per wheel notch (120), in proportion for touchpads and smooth wheels
+                mouse.onWheel: w => { if (audio && w.angleDelta.y) { audio.volume = Math.max(0, Math.min(1, audio.volume + w.angleDelta.y / 120 * 0.05)); audio.muted = false } }
                 PwObjectTracker { objects: [Pipewire.defaultAudioSink] }
                 Row {
                     id: quickRow
@@ -163,8 +166,8 @@ PanelWindow {
                     return p.clockSeconds ? f.replace("mm", "mm:ss") : f
                 }
                 Layout.preferredWidth: clockCol.implicitWidth + 20; Layout.preferredHeight: 40
-                on: Desk.calendarOpen
-                onClicked: e => { if (e.button === Qt.RightButton) Desk.openSettings("PageTime"); else Desk.calendarOpen = !Desk.calendarOpen }
+                on: Desk.calendarOpen && bar.panelHere
+                onClicked: e => { if (e.button === Qt.RightButton) Desk.openSettings("PageTime"); else { Desk.panelScreen = bar.screen; Desk.calendarOpen = !Desk.calendarOpen } }
                 SystemClock { id: clock; precision: clockTile.p.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes }
                 Column {
                     id: clockCol

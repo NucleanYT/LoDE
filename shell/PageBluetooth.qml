@@ -15,6 +15,10 @@ ColumnLayout {
     // look for devices while this page is open
     Binding { target: pg.ad; property: "discovering"; value: true; when: pg.on }
 
+    function symbol(icon: string): string {      // Bluetooth's own names for kinds of devices
+        return /head(set|phone)|audio/.test(icon) ? "headphones" : /phone/.test(icon) ? "phone" : /mouse|tablet/.test(icon) ? "pointer"
+            : /keyboard/.test(icon) ? "keyboard" : /gaming|joystick/.test(icon) ? "gamepad" : /computer|video/.test(icon) ? "display" : "bluetooth"
+    }
     function status(d: var): string {
         if (d.pairing) return "Pairing…"
         if (d.state === BluetoothDeviceState.Connecting) return "Connecting…"
@@ -27,7 +31,7 @@ ColumnLayout {
     SetGroup {
         SetRow {
             text: "Bluetooth"
-            icon: "bluetooth"
+            glyph: "bluetooth"
             hint: !pg.ad ? "No Bluetooth adapter found. Is the bluetooth service on? sudo systemctl enable --now bluetooth"
                 : pg.ad.state === BluetoothAdapterState.Blocked ? "Blocked by airplane mode or a switch" : pg.on ? "On, visible as " + pg.ad.name : "Off"
             SetToggle { enabled: !!pg.ad && pg.ad.state !== BluetoothAdapterState.Blocked; on: pg.on; onFlipped: v => pg.ad.enabled = v }
@@ -40,7 +44,7 @@ ColumnLayout {
             model: pg.mine
             SetRow {
                 required property var modelData
-                icon: modelData.icon || "bluetooth"
+                glyph: pg.symbol(modelData.icon)
                 text: modelData.name
                 hint: pg.status(modelData)
                 SetButton { visible: !modelData.connected; text: "Forget"; onClicked: modelData.forget() }
@@ -57,7 +61,7 @@ ColumnLayout {
             SetRow {
                 id: dev
                 required property var modelData
-                icon: modelData.icon || "bluetooth"
+                glyph: pg.symbol(modelData.icon)
                 text: modelData.name
                 hint: pg.status(modelData)
                 Connections {
