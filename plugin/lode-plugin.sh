@@ -19,7 +19,12 @@ case "$1" in
     on)  rm -f "$state/plugin-off" ;;
 esac
 
-minor=$(hyprctl version 2>/dev/null | sed -n 's/^Hyprland 0\.\([0-9]*\).*/\1/p' | head -1)
+# right after login Hyprland can be too busy to answer, so ask a few times
+minor=; tries=0
+while [ -z "$minor" ] && [ $tries -lt 20 ]; do
+    minor=$(hyprctl version 2>/dev/null | sed -n 's/^Hyprland 0\.\([0-9]*\).*/\1/p' | head -1)
+    [ -n "$minor" ] || { tries=$((tries + 1)); sleep 1; }
+done
 [ -n "$minor" ] && [ "$minor" -ge 57 ] || { status too-old; exit 0; }
 [ -f "$state/plugin-off" ] && { status off-after-crash; exit 0; }
 
@@ -32,7 +37,12 @@ if [ -f "$state/plugin-loaded" ] &&
 fi
 
 # build it again when Hyprland changed
+# (on LonaOS a ready-made one comes with LoDE; it is used as long as it was made for exactly this Hyprland)
 ver="$(pacman -Q hyprland 2>/dev/null) $(hyprctl version 2>/dev/null | head -1) $(cksum < "$here/lode-minimize.cpp")"   # also rebuilt when LoDE updates the plugin
+ready=/usr/lib/lode
+if [ -f "$ready/lode-minimize.so" ] && [ "$(cat "$ready/built-for" 2>/dev/null)" = "$(pacman -Q hyprland 2>/dev/null) $(cksum < "$here/lode-minimize.cpp")" ]; then
+    if [ "$(cat "$state/plugin-built-for" 2>/dev/null)" != "$ver" ]; then cp "$ready/lode-minimize.so" "$so.new" && mv "$so.new" "$so" && echo "$ver" > "$state/plugin-built-for"; fi
+fi
 if [ ! -f "$so" ] || [ "$(cat "$state/plugin-built-for" 2>/dev/null)" != "$ver" ]; then
     command -v g++ >/dev/null && pkg-config --exists hyprland || { status cant-build; exit 0; }
     status building

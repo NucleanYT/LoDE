@@ -1,8 +1,12 @@
 #!/bin/sh
 # Starts LoDE. Your normal Hyprland config is not read or changed.
+# LoDE is in your home folder (install.sh) or came with the system (LonaOS); your own copy wins.
 DIR="${LODE_HOME:-$HOME/.local/share/lode}"
+[ -f "$DIR/hypr/lode.lua" ] || DIR=/usr/share/lode
 export LODE_SHELL="$DIR/shell" XDG_CURRENT_DESKTOP=LoDE:Hyprland XDG_SESSION_DESKTOP=LoDE XDG_SESSION_TYPE=wayland
 export QS_ICON_THEME="${QS_ICON_THEME:-Lona}"
 if [ ! -f "$DIR/hypr/lode.lua" ]; then echo "LoDE is not installed for this user. Run install.sh first." >&2; exit 1; fi
+# the first time this user logs in to LoDE
+[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/lode/settings.json" ] || bash "$DIR/tools/lode-setup.sh"
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c "$DIR/hypr/lode.lua"; fi
 exec Hyprland -c "$DIR/hypr/lode.lua"

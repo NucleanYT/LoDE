@@ -13,6 +13,7 @@ ColumnLayout {
     property var aur: []
     property string problem: ""
     property bool showList: false
+    readonly property bool builtIn: Quickshell.shellDir.startsWith("/usr/")     // LoDE came with the system (LonaOS), which also updates it
     readonly property int total: (system?.length ?? 0) + aur.length
 
     function newer(a: string, b: string): bool {     // is version a newer than b?
@@ -25,9 +26,9 @@ ColumnLayout {
     function check(): void {
         system = null; aur = []; problem = ""; latest = ""; asked = false
         SetHub.sh("command -v yay || command -v paru", o => pg.helper = o.trim().split("/").pop())
-        SetHub.sh("if command -v checkupdates >/dev/null; then checkupdates; c=$?; [ $c = 2 ] && exit 0; exit $c; else pacman -Qu; fi", (o, c) => {
+        SetHub.sh("if command -v checkupdates >/dev/null; then checkupdates; c=$?; [ $c = 2 ] && exit 0; [ $c = 0 ] || exit 3; else pacman -Qu; [ $? -le 1 ]; fi", (o, c) => {
             pg.system = o.split("\n").map(l => l.trim().split(" ")[0]).filter(x => x)
-            if (c !== 0 && c !== 1) pg.problem = "Couldn't check for updates. Are you online?"
+            if (c !== 0) pg.problem = "Couldn't check for updates. Are you online?"
         })
         SetHub.sh("(command -v yay >/dev/null && yay -Qua) || (command -v paru >/dev/null && paru -Qua) || true", o => pg.aur = o.split("\n").map(l => l.trim().split(" ")[0]).filter(x => x))
         SetHub.sh(`curl -fsSL --max-time 10 https://raw.githubusercontent.com/${repo}/main/VERSION`, (o, c) => { pg.latest = c === 0 && /^[0-9.]+$/.test(o.trim()) ? o.trim() : ""; pg.asked = true })
@@ -41,7 +42,7 @@ ColumnLayout {
         heading: "Apps and system"
         SetRow {
             glyph: "update"
-            text: pg.system === null ? "Checking…" : pg.total === 0 ? "Everything is up to date" : pg.total + (pg.total === 1 ? " update" : " updates") + " ready"
+            text: pg.system === null ? "Checking…" : pg.total === 0 ? (pg.problem ? "Couldn't check" : "Everything is up to date") : pg.total + (pg.total === 1 ? " update" : " updates") + " ready"
             hint: pg.system === null ? "" : [pg.system.length ? pg.system.length + " from Arch" : "", pg.aur.length ? pg.aur.length + " from the AUR" : ""].filter(x => x).join(" · ")
             SetButton { text: pg.showList ? "Hide list" : "Show list"; visible: pg.total > 0; onClicked: pg.showList = !pg.showList }
             SetButton {
@@ -71,8 +72,9 @@ ColumnLayout {
         SetRow {
             glyph: "taskbar"
             text: pg.latest === "" ? "LoDE " + Theme.version : pg.lodeNew ? "LoDE " + pg.latest + " is out" : "LoDE is up to date"
-            hint: !pg.asked ? "Checking GitHub…" : pg.latest === "" ? "Couldn't reach GitHub to check for a newer LoDE" : "You have " + Theme.version + " · from github.com/" + pg.repo
+            hint: !pg.asked ? "Checking GitHub…" : pg.latest === "" ? "Couldn't reach GitHub to check for a newer LoDE" : pg.builtIn ? (pg.lodeNew ? "You have " + Theme.version + ". It comes with the next system update." : "You have " + Theme.version + ". LoDE is part of your system and updates with it.") : "You have " + Theme.version + " · from github.com/" + pg.repo
             SetButton {
+                visible: !pg.builtIn
                 text: pg.lodeNew ? "Update LoDE" : "Reinstall"
                 strong: pg.lodeNew
                 onClicked: SetHub.inTerminal(`set -e; d=$(mktemp -d); echo "Downloading LoDE..."; curl -fsSL https://github.com/${pg.repo}/archive/refs/heads/main.tar.gz | tar xz -C "$d"; cd "$d"/*/; bash install.sh; echo; echo "Log out and back in to start the new LoDE."`)

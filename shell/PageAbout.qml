@@ -6,6 +6,7 @@ ColumnLayout {
     id: pg
     spacing: 14
     property var info: ({})
+    readonly property bool lona: (info.system ?? "").startsWith("LonaOS")
     Component.onCompleted: SetHub.sh([
         ". /etc/os-release 2>/dev/null; echo \"system=${PRETTY_NAME:-Linux}\"",
         "echo \"hyprland=$(hyprctl version 2>/dev/null | sed -n 's/^Tag: *v\\{0,1\\}\\([^ ,]*\\).*/\\1/p' | head -1)\"",
@@ -23,11 +24,11 @@ ColumnLayout {
     SetTitle { text: "About" }
     RowLayout {
         spacing: 16; Layout.bottomMargin: 8
-        Image { sourceSize: Qt.size(128, 128); source: Theme.asset("logo-dark.svg"); Layout.preferredWidth: 64; Layout.preferredHeight: 64 }
+        Image { sourceSize: Qt.size(128, 128); source: Theme.asset(pg.lona ? "lonaos.svg" : "logo-dark.svg"); Layout.preferredWidth: 64; Layout.preferredHeight: 64 }
         ColumnLayout {
             spacing: 2
-            Label { text: "LoDE " + Theme.version; font.pixelSize: 20; font.weight: Font.Bold }
-            Label { text: "Lona Desktop Environment"; color: Theme.muted }
+            Label { text: pg.lona ? pg.info.system : "LoDE " + Theme.version; font.pixelSize: 20; font.weight: Font.Bold }
+            Label { text: pg.lona ? "with LoDE " + Theme.version + ", the Lona Desktop Environment" : "Lona Desktop Environment"; color: Theme.muted }
         }
     }
     SetGroup {
