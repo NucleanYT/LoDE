@@ -11,6 +11,7 @@ if [ ! -f "$CONF/settings.json" ]; then
     pins=()
     find_app() { for id in "$@"; do for d in /usr/share/applications "$HOME/.local/share/applications" /var/lib/flatpak/exports/share/applications; do
         if [ -f "$d/$id.desktop" ]; then pins+=("\"$id\""); return; fi; done; done; }
+    find_app lona-installer        # only there on the LonaOS USB stick
     find_app org.gnome.Nautilus org.kde.dolphin thunar nemo pcmanfm
     find_app firefox google-chrome chromium brave-browser zen librewolf
     find_app kitty com.mitchellh.ghostty foot Alacritty org.kde.konsole org.gnome.Terminal

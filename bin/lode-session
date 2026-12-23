@@ -6,6 +6,8 @@ DIR="${LODE_HOME:-$HOME/.local/share/lode}"
 export LODE_SHELL="$DIR/shell" XDG_CURRENT_DESKTOP=LoDE:Hyprland XDG_SESSION_DESKTOP=LoDE XDG_SESSION_TYPE=wayland
 export QS_ICON_THEME="${QS_ICON_THEME:-Lona}"
 if [ ! -f "$DIR/hypr/lode.lua" ]; then echo "LoDE is not installed for this user. Run install.sh first." >&2; exit 1; fi
+# messages go to a file, not over the screen while it starts
+if [ -t 1 ]; then log="${XDG_STATE_HOME:-$HOME/.local/state}/lode"; mkdir -p "$log" && exec > "$log/session.log" 2>&1; fi
 # the first time this user logs in to LoDE
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/lode/settings.json" ] || bash "$DIR/tools/lode-setup.sh"
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c "$DIR/hypr/lode.lua"; fi
