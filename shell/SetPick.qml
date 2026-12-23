@@ -12,6 +12,8 @@ ColumnLayout {
     property bool open: false
     property bool line: true
     signal picked(var value)
+    // closing the list takes its buttons away (at once when animations are off), so the list does this and not the button
+    function choose(v: var): void { open = false; filter.text = ""; picked(v) }
     readonly property string current: (options.find(o => o[0] === value) ?? [null, none])[1]
     readonly property var shown: {
         const w = filter.text.toLowerCase()
@@ -52,7 +54,7 @@ ColumnLayout {
                         required property var modelData
                         text: modelData[1]
                         strong: pick.value === modelData[0]
-                        onClicked: { pick.open = false; filter.text = ""; pick.picked(modelData[0]) }
+                        onClicked: pick.choose(modelData[0])
                     }
                 }
             }
