@@ -40,6 +40,8 @@ PanelWindow {
         for (const o of open) if (!used.includes(o)) out.push({ key: "w" + numberOf(o.top), id: o.id, top: o.top })
         return out
     }
+    property Item hovered: null         // the button under the mouse
+    property Item frontTask: null       // the button of the window in front
     readonly property bool tight: !Desk.prefs.appNames || windows.length > Math.max(3, (width - 420) / 184)
 
     // where a window's button is on the screen, for windows that shrink into it or grow out of it
@@ -51,10 +53,10 @@ PanelWindow {
     Component.onDestruction: Desk.bars = Desk.bars.filter(b => b !== bar)
 
     Rectangle {
-        // the taskbar rises into place when the desktop starts
+        // the taskbar fades in when the desktop starts
         width: parent.width; height: parent.height
-        y: 72 * (1 - rise.value)
-        Spring { id: rise; target: 1; from: 0; response: 0.7; damping: 0.78 }
+        y: 14 * (1 - rise.value); opacity: rise.value
+        Spring { id: rise; target: 1; from: 0; response: 0.6; damping: 1 }
         radius: 18
         color: Theme.glass
         border { width: 1; color: Theme.tone("#30000000") }
@@ -64,6 +66,7 @@ PanelWindow {
             spacing: 4
 
             Tile {
+                calm: true
                 Layout.preferredWidth: 46; Layout.preferredHeight: 38
                 on: Desk.startOpen && bar.panelHere
                 onClicked: { Desk.panelScreen = bar.screen; Desk.startOpen = !Desk.startOpen }
@@ -77,6 +80,12 @@ PanelWindow {
                 model: ScriptModel { values: bar.buttons; objectProp: "key" }
                 move: Transition { NumberAnimation { property: "x"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
                 displaced: Transition { NumberAnimation { property: "x"; duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.curve } }
+                // the highlights: under the mouse, and behind the window in front (that one carries the line along)
+                Plate { parent: row.contentItem; over: bar.hovered; z: -2; color: Theme.hover }
+                Plate {
+                    parent: row.contentItem; over: bar.frontTask; color: Theme.tone("#d2d2d7")
+                    Rectangle { anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter } width: Math.min(24, parent.width); height: 3; radius: 1.5; color: Theme.ink }
+                }
                 delegate: Item {
                     id: task
                     required property var modelData
@@ -85,6 +94,9 @@ PanelWindow {
                     readonly property var entry: DesktopEntries.applications.values.length ? DesktopEntries.byId(appId) ?? (win ? Desk.entryFor(win.appId) : null) : null
                     readonly property bool hiddenAway: !!win && Desk.isMinimized(win)
                     readonly property bool front: !!win && win.activated && !hiddenAway
+                    onFrontChanged: if (front) bar.frontTask = task; else if (bar.frontTask === task) bar.frontTask = null
+                    readonly property bool under: hit.containsMouse && !gone
+                    onUnderChanged: if (under) bar.hovered = task; else if (bar.hovered === task) bar.hovered = null
                     property bool gone: false           // closed, and shrinking away
                     property string caption: ""         // kept while it shrinks
                     readonly property string captionNow: win ? win.title || entry?.name || win.appId : ""
@@ -92,8 +104,8 @@ PanelWindow {
                     readonly property bool wide: !!win && !bar.tight
                     height: 44
                     width: Math.max(0, size.value)
-                    SpringPx { id: size; target: task.gone ? -4 : task.wide ? 176 : task.win ? 46 : 44; from: 0; response: 0.42; damping: 0.84 }
-                    Spring { id: here; target: task.gone ? 0 : 1; from: 0; response: 0.4; damping: 0.72 }
+                    SpringPx { id: size; target: task.gone ? -4 : task.wide ? 176 : task.win ? 46 : 44; from: 0; response: 0.34; damping: 1 }
+                    Spring { id: here; target: task.gone ? 0 : 1; from: 0; response: 0.34; damping: 1 }
                     ListView.onRemove: leaveAnim.start()
                     SequentialAnimation {
                         id: leaveAnim
@@ -103,31 +115,19 @@ PanelWindow {
                         PropertyAction { target: task; property: "ListView.delayRemove"; value: false }
                     }
 
-                    // the icon hops until the window is there (or for a few seconds, if none comes)
+                    // while the app starts, a line runs to and fro under its icon, until the window is there (or for a few seconds, if none comes)
                     property bool waiting: false
                     onWinChanged: if (win) waiting = false
                     Timer { running: task.waiting; interval: 6000; onTriggered: task.waiting = false }
                     Connections {
                         target: Desk
-                        function onLaunched(id) { if (id === task.appId && !task.gone && Theme.motion) { if (!task.win) task.waiting = true; if (!hops.running) hops.start() } }
-                    }
-                    property real hop: 0
-                    SequentialAnimation {
-                        id: hops
-                        NumberAnimation { target: task; property: "hop"; to: 11; duration: 210; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: task; property: "hop"; to: 0; duration: 210; easing.type: Easing.InQuad }
-                        NumberAnimation { target: task; property: "hop"; to: 2.5; duration: 70; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: task; property: "hop"; to: 0; duration: 70; easing.type: Easing.InQuad }
-                        PauseAnimation { duration: 160 }
-                        onFinished: if (task.waiting) start()
+                        function onLaunched(id) { if (id === task.appId && !task.gone && !task.win && Theme.motion) task.waiting = true }
                     }
 
-                    Rectangle {
+                    Item {
                         anchors { fill: parent; topMargin: 3; bottomMargin: 3 }
-                        radius: 13; clip: true
-                        opacity: Math.max(0, Math.min(1, here.value))
-                        color: task.front ? Theme.tone("#dcdce1") : hit.containsMouse && task.win ? Theme.hover : Theme.clear
-                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                        clip: true
+                        opacity: here.value
                         Label {
                             visible: opacity > 0.01
                             opacity: task.wide ? 1 : 0
@@ -136,26 +136,40 @@ PanelWindow {
                             text: task.caption
                             color: task.hiddenAway ? Theme.muted : Theme.ink
                         }
+                        // open, but not in front: a short grey line
                         Rectangle {
                             anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
-                            height: 3; radius: 1.5
-                            width: Math.max(0, mark.value)
-                            opacity: Math.min(1, mark.value / 5)
-                            color: task.front ? Theme.ink : Theme.tone("#86868b")
-                            SpringPx { id: mark; target: !task.win ? 0 : task.front ? 20 : 6; response: 0.4; damping: 0.7 }
+                            width: 12; height: 3; radius: 1.5; color: Theme.tone("#86868b")
+                            opacity: task.win && !task.front ? 1 : 0
+                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                        }
+                        // starting
+                        Item {
+                            anchors { bottom: parent.bottom; bottomMargin: 2; horizontalCenter: parent.horizontalCenter }
+                            width: 26; height: 3
+                            opacity: task.waiting ? 1 : 0; visible: opacity > 0.01
+                            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                            Rectangle { anchors.fill: parent; radius: 1.5; color: Theme.ink; opacity: 0.14 }
+                            Rectangle {
+                                width: 10; height: 3; radius: 1.5; color: Theme.ink
+                                SequentialAnimation on x {
+                                    running: task.waiting; loops: Animation.Infinite
+                                    NumberAnimation { from: 0; to: 16; duration: 520; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 16; to: 0; duration: 520; easing.type: Easing.InOutSine }
+                                }
+                            }
                         }
                     }
-                    // the icon stands above the button, so it can lift and hop out of it
+                    // the icon keeps its place; it only gives a little when pressed
                     AppIcon {
                         x: task.wide || size.value > 60 ? 10 : (task.width - width) / 2
-                        y: 9 - (task.win ? 1 : 0) - 2 * over.value - task.hop
-                        scale: Math.max(0, here.value) * (1 + 0.13 * over.value) * push.value
-                        transformOrigin: Item.Bottom
+                        y: 8
+                        scale: push.value
                         icon: task.entry?.icon ?? task.win?.appId ?? task.appId; name: task.entry?.name ?? (task.caption || "?")
-                        opacity: task.hiddenAway ? 0.55 : 1
-                        Behavior on opacity { NumberAnimation { duration: Theme.slow } }
-                        Spring { id: over; target: hit.containsMouse && !task.gone ? 1 : 0; response: 0.32; damping: 0.58 }
-                        Spring { id: push; target: hit.pressed ? 0.82 : 1; response: 0.28; damping: 0.5 }
+                        opacity: here.value * dim
+                        property real dim: task.hiddenAway ? 0.55 : 1
+                        Behavior on dim { NumberAnimation { duration: Theme.slow } }
+                        Spring { id: push; target: hit.pressed ? 0.9 : 1; response: 0.22; damping: 1 }
                     }
                     MouseArea {
                         id: hit
@@ -175,6 +189,7 @@ PanelWindow {
             Repeater {
                 model: SystemTray.items
                 Tile {
+                    calm: true
                     id: trayTile
                     required property var modelData
                     Layout.preferredWidth: 34; Layout.preferredHeight: 38
@@ -189,6 +204,7 @@ PanelWindow {
 
             // Wi-Fi, sound and battery in one button; it opens quick settings. Scroll on it to change the volume.
             Tile {
+                calm: true
                 id: quick
                 readonly property var audio: Pipewire.defaultAudioSink?.audio ?? null
                 readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
@@ -232,6 +248,7 @@ PanelWindow {
 
             // the clock opens the calendar; right-click it for Date and time in Settings
             Tile {
+                calm: true
                 id: clockTile
                 readonly property var p: Desk.prefs
                 readonly property string fmt: {

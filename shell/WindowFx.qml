@@ -59,15 +59,13 @@ Scope {
                     required property real by
                     readonly property bool down: way === "min"
                     property real t: down ? 0 : 1           // 0: the window, 1: its taskbar button
-                    // sideways it hurries, downwards it falls: the path bends towards the button
-                    readonly property real across: 1 - Math.pow(1 - t, 1.6)
-                    readonly property real fall: Math.pow(t, 1.35)
+                    // straight towards the button, and gone before it gets there
                     readonly property real k: 1 - t * (1 - Math.max(0.03, 34 / ww))
                     width: ww; height: wh
-                    x: (wx + ww / 2) * (1 - across) + bx * across - ww / 2
-                    y: (wy + wh / 2) * (1 - fall) + by * fall - wh / 2
+                    x: (wx + ww / 2) * (1 - t) + bx * t - ww / 2
+                    y: (wy + wh / 2) * (1 - t) + by * t - wh / 2
                     scale: k
-                    opacity: !view.hasContent ? 0 : t < 0.74 ? 1 : 1 - (t - 0.74) / 0.26
+                    opacity: !view.hasContent ? 0 : Math.max(0, Math.min(1, (0.8 - t) / 0.5))
                     radius: Desk.prefs.rounding
                     color: "transparent"
                     ScreencopyView {
@@ -85,7 +83,7 @@ Scope {
                     SequentialAnimation {
                         id: go
                         ScriptAction { script: if (ghost.down) fx.arrive("min", ghost.address) }
-                        NumberAnimation { target: ghost; property: "t"; to: ghost.down ? 1 : 0; duration: ghost.down ? 340 : 300; easing.type: Easing.BezierSpline; easing.bezierCurve: ghost.down ? [0.45, 0, 0.3, 1, 1, 1] : [0.2, 0.7, 0.1, 1, 1, 1] }
+                        NumberAnimation { target: ghost; property: "t"; to: ghost.down ? 1 : 0; duration: ghost.down ? 260 : 240; easing.type: Easing.BezierSpline; easing.bezierCurve: ghost.down ? [0.45, 0, 0.3, 1, 1, 1] : [0.2, 0.7, 0.1, 1, 1, 1] }
                         ScriptAction { script: if (!ghost.down) fx.arrive("back", ghost.address) }
                         PauseAnimation { duration: ghost.down ? 0 : 60 }
                         ScriptAction { script: fx.drop(ghost.address) }
