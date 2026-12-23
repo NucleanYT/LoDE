@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
 import QtQuick
 
 Singleton {
@@ -28,10 +29,13 @@ Singleton {
     })
     function tone(c: string): color { return dark ? (darkTones[c] ?? c) : c }
     readonly property string font: "Inter"
-    readonly property string version: "0.3.3"
+    readonly property string version: "0.3.4"
     readonly property int fast: motion ? 160 : 0
     readonly property int slow: motion ? 300 : 0
     readonly property list<real> curve: [0.32, 0.72, 0, 1, 1, 1]
+    // on LonaOS the Start button has the system's logo, everywhere else LoDE's own
+    FileView { id: osFile; path: Quickshell.env("LODE_OS_RELEASE") || "/etc/os-release"; blockLoading: true; printErrors: false }
+    readonly property bool lona: /^ID="?lonaos"?$/m.test(osFile.text())
     // icons come in a dark and a light (-light) version; dark mode swaps them, so they always stand out
     function asset(name: string): string {
         if (dark && name.startsWith("logo-dark")) name = "logo-light.svg"

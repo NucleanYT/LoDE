@@ -70,7 +70,7 @@ PanelWindow {
                 Layout.preferredWidth: 46; Layout.preferredHeight: 38
                 on: Desk.startOpen && bar.panelHere
                 onClicked: { Desk.panelScreen = bar.screen; Desk.startOpen = !Desk.startOpen }
-                Image { anchors.centerIn: parent; width: 25; height: 25; sourceSize: Qt.size(50, 50); source: Theme.asset("logo-dark.svg") }
+                Image { anchors.centerIn: parent; width: Theme.lona ? 24 : 25; height: width; sourceSize: Qt.size(50, 50); source: Theme.asset(Theme.lona ? "lonaos.svg" : "logo-dark.svg") }
             }
 
             ListView {
