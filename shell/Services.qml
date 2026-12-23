@@ -11,7 +11,7 @@ Scope {
     Process {
         running: true
         command: ["sh", "-c", "m=\"${XDG_RUNTIME_DIR:-/tmp}/lode-started-$HYPRLAND_INSTANCE_SIGNATURE\"; [ -e \"$m\" ] && exit 1; touch \"$m\""]
-        onExited: code => { if (code === 0) { startApps.start(); pointer.start() } }
+        onExited: code => { if (code === 0) { startApps.start(); pointer.start(); Quickshell.execDetached(["sh", Quickshell.shellDir + "/../tools/lode-keylight.sh", "first"]) } }
     }
     Timer {
         id: startApps
@@ -49,7 +49,8 @@ Scope {
     // ---------- screen off and sleep when idle (hypridle)
     readonly property string idleConf: {
         const on = "hyprctl dispatch 'lode.screen(true)'"
-        const parts = [`general {\n    after_sleep_cmd = ${on}\n}`]
+        const light = "sh '" + Quickshell.shellDir + "/../tools/lode-keylight.sh' again"      // some keyboards forget their light while asleep
+        const parts = [`general {\n    after_sleep_cmd = ${on}; ${light}\n}`]
         if (p.screenOff > 0) parts.push(`listener {\n    timeout = ${p.screenOff * 60}\n    on-timeout = hyprctl dispatch 'lode.screen(false)'\n    on-resume = ${on}\n}`)
         if (p.sleepAfter > 0) parts.push(`listener {\n    timeout = ${p.sleepAfter * 60}\n    on-timeout = systemctl suspend\n}`)
         return "# Written by LoDE from your Settings.\n" + parts.join("\n\n") + "\n"

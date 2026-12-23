@@ -1,4 +1,4 @@
-# LoDE 0.3.0
+# LoDE 0.3.1
 
 The Lona Desktop Environment: a black-and-white desktop with a Start menu, a taskbar and rounded windows.
 LoDE has its own shell, built with Quickshell. Hyprland draws the windows.
@@ -33,7 +33,7 @@ LoDE needs Hyprland 0.55 or newer. Then log out and pick **LoDE** on the login s
 | Win + 1 to 9 | Workspaces |
 | Win + Shift + Q | Log out, also if the taskbar is broken |
 
-Click the Wi-Fi, sound and battery icons next to the clock for **quick settings**, like on Windows: Wi-Fi, Bluetooth, do not disturb, night light, dark mode and tiling, plus brightness and volume. Click the arrow on a button (or right-click it) for its page in Settings. Scroll on those icons to change the volume.
+Click the Wi-Fi, sound and battery icons next to the clock for **quick settings**, like on Windows: Wi-Fi, Bluetooth, do not disturb, night light, dark mode and tiling, plus brightness, keyboard light and volume. Click the arrow on a button (or right-click it) for its page in Settings. Scroll on those icons to change the volume.
 
 Click the clock for the **calendar**. The arrows or the mouse wheel change the month, the month's name opens a month picker, and clicking a day shows how many days away it is. Right-click the clock for Date and time in Settings.
 
@@ -54,7 +54,7 @@ Open **Settings** from Start (the gear next to the power buttons), or click the 
 - **Power and battery**: battery, power mode, screen off and sleep when idle
 - **Icons**: LoDE's own icons, Lona: black, silver and white. Apps with a logo of their own keep it, in a matching tile from Colloid. Or pick any icon theme from gnome-look.org with one click; the taskbar restarts for a moment to load it, and in dark mode apps get the theme's dark version
 - **Mouse pointer**: LoDE's own pointer, Lona, or any pointer from gnome-look.org (most downloaded, best rated, newest, or search), installed and used with one click. Size too
-- **Keyboard and mouse**: layouts, key repeat, Num Lock, pointer speed and precision, scrolling, left-handed, touchpad
+- **Keyboard and mouse**: layouts, key repeat, Num Lock, pointer speed and precision, scrolling, left-handed, touchpad, and the keyboard's light on laptops that have one (ASUS laptops need Linux 6.14 or newer)
 - **Apps**: apps that start when you log in, and default apps for the web, files, text, pictures, video, music and PDFs
 - **Date and time**: time zone, automatic time, clock format
 - **Updates**: how many updates are waiting for Arch packages and AUR apps, and whether a newer LoDE is on GitHub, with buttons to update

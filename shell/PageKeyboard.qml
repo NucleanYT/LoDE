@@ -58,6 +58,24 @@ ColumnLayout {
             SetToggle { on: pg.p.numLock; onFlipped: v => { pg.p.numLock = v; SetHub.applySystem() } }
         }
     }
+    Component.onCompleted: KeyLight.watchers++
+    Component.onDestruction: KeyLight.watchers--
+    SetGroup {
+        visible: KeyLight.there || KeyLight.missing
+        heading: "Keyboard light"
+        SetRow {
+            visible: KeyLight.there
+            text: "Brightness"; hint: KeyLight.words
+            glyph: "keyglow"
+            SetSlider { from: 0; to: Math.max(1, KeyLight.max); value: Math.max(0, KeyLight.level); onMoved: v => KeyLight.set(v) }
+        }
+        SetRow {
+            visible: KeyLight.missing
+            text: "Linux doesn't see this keyboard's light"
+            hint: "If your keyboard has one: update everything in Settings → Updates and restart. ASUS laptops need Linux 6.14 or newer."
+            glyph: "keyglow"; glyphOpacity: 0.45
+        }
+    }
     SetGroup {
         heading: "Mouse"
         SetRow {

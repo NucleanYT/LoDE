@@ -24,7 +24,7 @@ ShellRoot {
         ["PagePower", "Power and battery", "battery", "power battery sleep screen off turn off timeout performance saver profile"],
         ["PageIcons", "Icons", "shapes", "icons icon theme app icons colloid papirus look style gnome-look download"],
         ["PagePointer", "Mouse pointer", "pointer", "mouse pointer cursor cursors arrow theme size gnome-look download style"],
-        ["PageKeyboard", "Keyboard and mouse", "keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus"],
+        ["PageKeyboard", "Keyboard and mouse", "keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus light backlight glow brightness illumination"],
         ["PageApps", "Apps", "grid", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
         ["PageTime", "Date and time", "clock", "date time timezone time zone clock 24-hour 12-hour automatic calendar week monday sunday"],
         ["PageUpdates", "Updates", "update", "updates update upgrade pacman yay aur packages new version lode github"],

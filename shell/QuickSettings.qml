@@ -42,6 +42,8 @@ PanelWindow {
         SetHub.sh("gsettings get org.gnome.desktop.interface color-scheme", o => root.dark = o.includes("dark"))
         SetHub.sh("brightnessctl -c backlight -m", (o, c) => root.bright = c === 0 && o.trim() ? parseInt(o.split(",")[3]) : -1)
     }
+    property bool watching: false
+    onVisibleChanged: if (visible !== watching) { watching = visible; KeyLight.watchers += visible ? 1 : -1 }
     function setDark(v: bool): void {
         dark = v
         p.darkShell = p.darkApps = v ? "on" : "off"; Desk.save()
@@ -186,6 +188,18 @@ PanelWindow {
                         onMoved: v => { root.bright = Math.round(v); SetHub.sh("brightnessctl -c backlight set " + root.bright + "%") }
                     }
                     Label { Layout.preferredWidth: 40; text: root.bright + "%"; color: Theme.muted; horizontalAlignment: Text.AlignRight }
+                }
+                // the keyboard's light, on laptops that have one
+                RowLayout {
+                    visible: KeyLight.there
+                    Layout.fillWidth: true; Layout.topMargin: 4; spacing: 12
+                    Tile {
+                        Layout.preferredWidth: 34; Layout.preferredHeight: 34; radius: 12
+                        onClicked: KeyLight.set(KeyLight.level > 0 ? 0 : Math.ceil(KeyLight.max * 2 / 3))
+                        Image { anchors.centerIn: parent; width: 22; height: 22; sourceSize: Qt.size(44, 44); source: Theme.asset("keyglow.svg"); opacity: KeyLight.level > 0 ? 1 : 0.45 }
+                    }
+                    SetSlider { Layout.fillWidth: true; from: 0; to: Math.max(1, KeyLight.max); value: Math.max(0, KeyLight.level); onMoved: v => KeyLight.set(v) }
+                    Label { Layout.preferredWidth: 40; text: Math.round(Math.max(0, KeyLight.level) / Math.max(1, KeyLight.max) * 100) + "%"; color: Theme.muted; horizontalAlignment: Text.AlignRight }
                 }
                 RowLayout {
                     visible: root.audio !== null
