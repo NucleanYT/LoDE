@@ -9,6 +9,7 @@ Item {
     property bool plain: false       // on black: a white letter tile instead of a black one
     readonly property string path: icon === "" ? "" : /^(image|file):/.test(icon) ? icon : icon.startsWith("/") ? "file://" + icon
         : Quickshell.iconPath(icon, true) || Quickshell.iconPath(icon.toLowerCase(), true) || Quickshell.iconPath(icon.toLowerCase() + "-desktop", true)
+        || (/\.exe$/i.test(icon) ? Quickshell.iconPath("application-x-ms-dos-executable", true) : "")      // a Windows app that isn't in Start, like an installer
     implicitWidth: 26
     implicitHeight: 26
     IconImage {

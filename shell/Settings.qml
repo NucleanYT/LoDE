@@ -27,10 +27,11 @@ ShellRoot {
         ["PageKeyboard", "Keyboard and mouse", "keyboard", "keyboard layout language greek repeat num lock mouse pointer speed scroll touchpad tap left-handed focus light backlight glow brightness illumination"],
         ["PageApps", "Apps", "grid", "apps startup autostart login default browser files terminal editor pictures video music pdf"],
         ["PageTime", "Date and time", "clock", "date time timezone time zone clock 24-hour 12-hour automatic calendar week monday sunday"],
+        ["PageWindows", "Windows apps", "window", "windows apps programs exe msi wine games uninstall remove drive c"],        // on LonaOS
         ["PageDesktops", "Second desktop", "tiles", "second desktop environment kde plasma gnome cinnamon xfce login screen"],        // on LonaOS
         ["PageUpdates", "Updates", "update", "updates update upgrade pacman yay aur packages new version lode github"],
         ["PageAbout", "About", "info", "about version computer name processor cpu memory ram graphics gpu disk system"]
-    ].filter(p => p[0] !== "PageDesktops" || Theme.lona)
+    ].filter(p => !["PageDesktops", "PageWindows"].includes(p[0]) || Theme.lona)
     readonly property var found: {
         const w = search.text.toLowerCase().split(/\s+/).filter(x => x)
         const hits = pages.map((p, i) => i).filter(i => w.every(x => (pages[i][1] + " " + pages[i][3]).toLowerCase().includes(x)))

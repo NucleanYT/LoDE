@@ -47,6 +47,7 @@ PanelWindow {
         ["System", ["System", "Settings", "Monitor", "TerminalEmulator", "PackageManager"]]
     ]
     function groupOf(a: var): string {
+        if (/(^|\s)wine\s/.test(a.execString ?? "")) return "Windows apps"        // made by a Windows installer, through Wine
         const c = a.categories ?? []
         const g = groups.find(g => g[1].some(k => c.includes(k)))
         return g ? g[0] : "Other"
@@ -63,7 +64,7 @@ PanelWindow {
     readonly property var sections: {
         if (searching) return [["", results]]
         const out = pinned.length ? [["Pinned", pinned]] : []
-        for (const name of [...groups.map(g => g[0]), "Other"]) {
+        for (const name of [...groups.map(g => g[0]), "Windows apps", "Other"]) {
             const apps = all.filter(a => groupOf(a) === name)
             if (apps.length) out.push([name, apps])
         }
@@ -91,7 +92,7 @@ PanelWindow {
         }
         return out
     }
-    readonly property real contentH: rows.length ? rows[rows.length - 1][0] + cellH : 0
+    readonly property real contentH: rows.length ? rows[rows.length - 1][0] + cellH : searching ? 36 : 0     // 36: room for "No apps match"
     function step(line: int): void {
         const r = rows.findIndex(x => x[2].includes(current)), to = rows[r + line]
         if (to) go(to[2][Math.min(rows[r][2].indexOf(current), to[2].length - 1)])

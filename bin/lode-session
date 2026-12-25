@@ -10,5 +10,7 @@ if [ ! -f "$DIR/hypr/lode.lua" ]; then echo "LoDE is not installed for this user
 if [ -t 1 ]; then log="${XDG_STATE_HOME:-$HOME/.local/state}/lode"; mkdir -p "$log" && exec > "$log/session.log" 2>&1; fi
 # the first time this user logs in to LoDE
 [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/lode/settings.json" ] || bash "$DIR/tools/lode-setup.sh"
+# apps you add later put their entry and icon here; Start only notices them when the folders are there from the beginning
+data="${XDG_DATA_HOME:-$HOME/.local/share}"; mkdir -p "$data/applications" "$data/icons/hicolor"
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- -c "$DIR/hypr/lode.lua"; fi
 exec Hyprland -c "$DIR/hypr/lode.lua"
